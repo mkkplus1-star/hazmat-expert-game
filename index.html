@@ -39,6 +39,8 @@
             background-image: repeating-linear-gradient(45deg, rgba(148,163,184,.07) 0 8px, transparent 8px 16px);
         }
         #ad-top, #ad-bottom { min-height: 56px; }
+        /* 좁은 화면에서는 후원 카드의 광고 안내 배지를 숨져 제목이 한 줄에 유지되도록 (레이아웃 전용) */
+        @media (max-width: 639px) { .ad-badge-sm-hide { display: none !important; } }
         /* 좁은 화면에서 하단 5버튼 라벨이 글자 단위로 끊기지 않도록 (레이아웃만, 게임 로직 무관) */
         nav[aria-label="사이트 안내"] a { white-space: nowrap; }
         @media (max-width: 420px) {
@@ -698,7 +700,7 @@
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-left space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <div class="text-xs font-black text-amber-300">🎁 안전 캠페인 후원 · 안전기금 기부 (하루 각 1회)</div>
-                            <span class="hidden sm:inline text-[9px] font-bold text-slate-500 shrink-0 whitespace-nowrap">${adBadgeText}</span>
+                            <span class="ad-badge-sm-hide text-[9px] font-bold text-slate-500 shrink-0 whitespace-nowrap">${adBadgeText}</span>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button onclick="claimSponsor('exp')" ${dis('exp')} class="btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +25${used('exp') ? ' · 완료' : ''}</span></button>
