@@ -32,6 +32,12 @@
         .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
         @keyframes floatSlow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
         .animate-float { animation: floatSlow 2.6s ease-in-out infinite; }
+        /* 좁은 화면에서 하단 5버튼 라벨이 글자 단위로 끊기지 않도록 (레이아웃만, 게임 로직 무관) */
+        nav[aria-label="사이트 안내"] a { white-space: nowrap; }
+        @media (max-width: 420px) {
+            footer button > span:first-child { font-size: 11px; letter-spacing: -0.03em; white-space: nowrap; }
+            footer button > span:last-child { font-size: 9px; white-space: nowrap; }
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
