@@ -32,6 +32,13 @@
         .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
         @keyframes floatSlow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
         .animate-float { animation: floatSlow 2.6s ease-in-out infinite; }
+        /* 광고 슬롯(애드센스 배너·H5 보상형) — 레이아웃만, 게임 로직과 무관 */
+        @keyframes adBar { from { width: 0%; } to { width: 100%; } }
+        .ad-progress { animation: adBar var(--ad-sec, 5s) linear forwards; }
+        .ad-slot-empty {
+            background-image: repeating-linear-gradient(45deg, rgba(148,163,184,.07) 0 8px, transparent 8px 16px);
+        }
+        #ad-top, #ad-bottom { min-height: 56px; }
         /* 좁은 화면에서 하단 5버튼 라벨이 글자 단위로 끊기지 않도록 (레이아웃만, 게임 로직 무관) */
         nav[aria-label="사이트 안내"] a { white-space: nowrap; }
         @media (max-width: 420px) {
@@ -41,6 +48,9 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- 상단 배너 광고 자리 (애드센스 승인 후 자동 표시 · 승인 전에는 안내 플레이스홀더) -->
+    <div id="ad-top" class="w-full max-w-2xl shrink-0"></div>
 
     <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col min-h-[92vh]">
 
@@ -126,6 +136,9 @@
             </button>
         </footer>
     </div>
+
+    <!-- 하단 배너 광고 자리 -->
+    <div id="ad-bottom" class="w-full max-w-2xl shrink-0"></div>
 
     <nav class="w-full max-w-2xl px-1 pt-1 pb-1 text-center text-[11px] leading-relaxed text-slate-500" aria-label="사이트 안내">
         <a class="hover:text-slate-300" href="https://mkkplus1-star.github.io/chem-cert-cbt/" target="_blank" rel="noopener">📚 위험물·화공 자격증 CBT에서 기출 풀기 ↗</a>
@@ -521,14 +534,172 @@
         }
 
 
+        // ==========================================
+        // 1-B. 광고 슬롯 (애드센스 배너 + H5 보상형 광고 어댑터)
+        //      - 게임 로직·문항·밸런스는 건드리지 않고 '광고 자리'만 맡는다.
+        //      - AD_CONFIG.adsenseClient·adsenseSlots를 채우면 실제 광고로 바뀌고,
+        //        비어 있으면 '웹 · 광고 자리(승인 전)' 플레이스홀더가 표시된다.
+        //      - 보상형 훅 구조 참고: work/pro-reporter/repo/index.html (AD_CONFIG + adBreak)
+        // ==========================================
+        const AD_CONFIG = {
+            adsenseClient: '',                        // 애드센스 승인 후 'ca-pub-1789929172356675' 입력
+            adsenseSlots: { top: '', bottom: '' },    // 광고 단위(슬롯) ID
+            h5Rewarded: true,                         // AdSense H5 보상형(adBreak) 훅 사용
+            demoSeconds: 8,                           // 승인 후 광고가 없을 때만 쓰는 짧은 대기 (승인 전에는 즉시 지급)
+            rewards: {
+                exp:     { icon: '📺', title: '안전 캠페인 시청 · EXP +25' },
+                stamina: { icon: '💧', title: '안전 캠페인 시청 · 체력 +20' },
+                money:   { icon: '💰', title: '안전 캠페인 시청 · 지원금 +20,000원' }
+            }
+        };
+
+        function adConfigured() {
+            return !!AD_CONFIG.adsenseClient;
+        }
+
+        function gtagEvent(name, params) {
+            try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) {}
+        }
+
+        const AdBridge = (function () {
+            // 애드센스 로더: client가 있을 때만 스크립트를 붙인다
+            function loadAdSense() {
+                const client = AD_CONFIG.adsenseClient;
+                if (!client || document.getElementById('adsbygoogle-js')) return;
+                const s = document.createElement('script');
+                s.id = 'adsbygoogle-js';
+                s.async = true;
+                s.crossOrigin = 'anonymous';
+                s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+                document.head.appendChild(s);
+            }
+
+            function placeholder(el, label, detail) {
+                if (!el) return;
+                el.innerHTML =
+                    '<div class="ad-slot-empty border border-slate-800 rounded-xl h-[56px] px-3 flex items-center justify-center gap-2 text-[11px] text-slate-400">' +
+                        '<span class="font-bold tracking-[0.2em] text-slate-300 border border-slate-700 rounded px-1.5 py-0.5">AD</span>' +
+                        '<span class="truncate">' + label + ' · <span class="text-slate-500">' + detail + '</span></span>' +
+                    '</div>';
+            }
+
+            function renderWebBanner(which) {
+                const el = document.getElementById('ad-' + which);
+                if (!el) return;
+                const client = AD_CONFIG.adsenseClient;
+                const slot = AD_CONFIG.adsenseSlots[which];
+                if (client && slot) {
+                    el.innerHTML =
+                        '<div class="flex items-center justify-between px-1 text-[9px] text-slate-500"><span class="font-bold">광고</span><span>Google AdSense</span></div>' +
+                        '<ins class="adsbygoogle" style="display:block" data-ad-client="' + client + '" data-ad-slot="' + slot + '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+                    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+                } else {
+                    placeholder(el, '웹 · 광고 자리(승인 전)', '승인 후 자동 표시');
+                }
+            }
+
+            // H5 보상형 광고 (adBreak type:'reward') — 끝까지 본 경우에만 reward
+            function h5Rewarded(type) {
+                return new Promise((resolve) => {
+                    let rewarded = false, settled = false;
+                    const done = (r) => { if (!settled) { settled = true; resolve(r); } };
+                    try {
+                        window.adBreak({
+                            type: 'reward',
+                            name: 'hazmat_expert_' + type,
+                            beforeReward: (showAdFn) => { try { showAdFn(); } catch (e) { done({ ok: false, reason: 'error' }); } },
+                            adDismissed: () => {},
+                            adViewed: () => { rewarded = true; },
+                            adBreakDone: (info) => {
+                                const status = (info && info.breakStatus) || 'done';
+                                done({ ok: rewarded && status !== 'frequencyCapped' && status !== 'other', reason: rewarded ? 'rewarded' : status });
+                            }
+                        });
+                    } catch (e) { done({ ok: false, reason: 'error' }); }
+                    setTimeout(() => done({ ok: false, reason: 'timeout' }), 45000);
+                });
+            }
+
+            // 승인 후 광고가 없을 때만: 게임 안에서 도는 짧은 데모 시청(외부 광고 재생 아님)
+            function demoRewarded(type) {
+                return new Promise((resolve) => {
+                    const sec = AD_CONFIG.demoSeconds;
+                    const overlay = document.createElement('div');
+                    overlay.id = 'ad-demo-overlay';
+                    overlay.className = 'fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4';
+                    overlay.innerHTML =
+                        '<div class="w-full max-w-xs bg-slate-800 border border-slate-600 rounded-2xl p-5 text-center space-y-3 shadow-2xl">' +
+                            '<div class="text-[10px] font-bold tracking-widest text-slate-400">AD · 광고 자리 (승인 전 데모)</div>' +
+                            '<div class="text-4xl animate-float">📺</div>' +
+                            '<div class="text-base font-black text-white">리워드 광고 준비 중</div>' +
+                            '<div class="text-xs text-slate-300">' + AD_CONFIG.rewards[type].title + ' 지급까지 <b id="ad-demo-sec" class="text-orange-300">' + sec + '</b>초</div>' +
+                            '<div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="ad-progress h-full bg-orange-400" style="--ad-sec:' + sec + 's"></div></div>' +
+                            '<button id="ad-demo-cancel" class="text-[11px] text-slate-400 hover:text-white font-bold underline">그만 보기</button>' +
+                        '</div>';
+                    document.body.appendChild(overlay);
+                    let left = sec, closed = false;
+                    const tick = setInterval(() => {
+                        left--;
+                        const el = document.getElementById('ad-demo-sec');
+                        if (el) el.textContent = Math.max(0, left);
+                        if (left <= 0) finish(true);
+                    }, 1000);
+                    function finish(ok) {
+                        if (closed) return;
+                        closed = true;
+                        clearInterval(tick);
+                        overlay.remove();
+                        resolve({ ok, reason: ok ? 'demo' : 'canceled' });
+                    }
+                    document.getElementById('ad-demo-cancel').onclick = () => finish(false);
+                });
+            }
+
+            function init() {
+                loadAdSense();
+                renderWebBanner('top');
+                renderWebBanner('bottom');
+            }
+
+            async function showRewarded(type) {
+                gtagEvent('ad_reward_click', { reward_type: type, env: 'web', ad_status: adConfigured() ? 'live' : 'pending' });
+                // 승인 전(adsenseClient === '')에는 광고를 부르지 않고 즉시 지급 → 플레이가 막히지 않는다
+                if (!adConfigured()) return { ok: true, reason: 'pending' };
+                if (AD_CONFIG.h5Rewarded && typeof window.adBreak === 'function') {
+                    const r = await h5Rewarded(type);
+                    if (r.ok) { gtagEvent('ad_impression', { reward_type: type, env: 'web' }); return r; }
+                    if (r.reason === 'frequencyCapped') return r;
+                }
+                return demoRewarded(type);
+            }
+
+            return { init, showRewarded };
+        })();
+
+        function adFailMessage(reason) {
+            const map = {
+                'dismissed': '광고를 끝까지 보지 않아 보상이 지급되지 않았습니다.',
+                'failed': '광고를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                'error': '광고 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+                'timeout': '광고 응답이 없습니다. 잠시 후 다시 시도해 주세요.',
+                'canceled': '광고 시청을 취소했습니다.',
+                'frequencyCapped': '지금은 광고를 볼 수 없습니다. 잠시 후 다시 시도해 주세요.'
+            };
+            return map[reason] || '광고를 불러오지 못했습니다.';
+        }
+
         // [프로신고러] 광고 보상 3종(EXP·체력·지원금, 하루 한도) → '안전 캠페인 후원' / 공익재단 기부(30만원→명성+110) → '안전기금 기부' (각색, 소액·하루 각 1회 보조 수단)
         function sponsorCardHtml() {
             const usedToday = state.sponsor.day === state.day;
             const used = (k) => usedToday && state.sponsor[k] > 0;
-            const dis = (k) => (state.gameEnded || used(k)) ? 'disabled' : '';
+            const dis = (k) => (state.gameEnded || used(k) || _sponsorBusy) ? 'disabled' : '';
+            const adBadgeText = adConfigured() ? '광고 연결됨' : '광고 자리(승인 전)';
             return `
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-left space-y-2">
-                        <div class="text-xs font-black text-amber-300">🎁 안전 캠페인 후원 · 안전기금 기부 (하루 각 1회)</div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-xs font-black text-amber-300">🎁 안전 캠페인 후원 · 안전기금 기부 (하루 각 1회)</div>
+                            <span class="text-[9px] font-bold text-slate-500 shrink-0 whitespace-nowrap">${adBadgeText}</span>
+                        </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button onclick="claimSponsor('exp')" ${dis('exp')} class="btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +25${used('exp') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('stamina')" ${dis('stamina')} class="btn-game bg-sky-700 hover:bg-sky-600 text-white font-black py-2 rounded-lg text-xs">💧 캠페인 시청<br><span class="text-[10px] opacity-80">체력 +20${used('stamina') ? ' · 완료' : ''}</span></button>
@@ -538,10 +709,41 @@
                     </div>`;
         }
 
-        function claimSponsor(type) {
-            if (state.gameEnded) return;
+        let _sponsorBusy = false; // 보상형 광고를 보는 동안 중복 클레임 방지
+
+        async function claimSponsor(type) {
+            if (state.gameEnded || _sponsorBusy) return;
             if (state.sponsor.day !== state.day) state.sponsor = { day: state.day, exp: 0, stamina: 0, money: 0, donate: 0 };
             if (state.sponsor[type] > 0) return;
+
+            // 안전기금 기부는 15만원 기부이므로 광고와 무관 — 기존 로직 그대로
+            if (type === 'donate') {
+                if (state.money < 150000) return;
+                state.money -= 150000;
+                state.trust += 30;
+                const e = gainExp(20);
+                addLog(`🤝 <b>[안전기금 기부]</b> 150,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30, EXP +${e})`, "text-emerald-300 font-bold");
+                state.sponsor[type]++;
+                updateHUD();
+                renderIdleScreen();
+                return;
+            }
+
+            if (type !== 'exp' && type !== 'stamina' && type !== 'money') return;
+
+            // [광고] H5 보상형 광고 훅 — 승인 전(adsenseClient === '')에는 즉시 지급되어 플레이가 막히지 않는다
+            _sponsorBusy = true;
+            renderIdleScreen();
+            const ad = await AdBridge.showRewarded(type);
+            _sponsorBusy = false;
+            if (state.sponsor.day !== state.day) state.sponsor = { day: state.day, exp: 0, stamina: 0, money: 0, donate: 0 };
+            if (!ad.ok) {
+                addLog(`📺 <b>[광고]</b> ${adFailMessage(ad.reason)}`, "text-slate-400 font-bold");
+                renderIdleScreen();
+                return;
+            }
+            if (state.sponsor[type] > 0) { renderIdleScreen(); return; } // 광고를 보는 사이 이미 받은 경우
+
             if (type === 'exp') {
                 const e = gainExp(25);
                 addLog(`🎁 <b>[안전 캠페인 후원]</b> 캠페인 영상 시청 완료! EXP +${e}`, "text-emerald-300 font-bold");
@@ -552,14 +754,9 @@
             } else if (type === 'money') {
                 state.money += 20000;
                 addLog(`🎁 <b>[안전 캠페인 후원]</b> 캠페인 영상 시청 완료! 안전활동 지원금 +20,000원`, "text-amber-300 font-bold");
-            } else if (type === 'donate') {
-                if (state.money < 150000) return;
-                state.money -= 150000;
-                state.trust += 30;
-                const e = gainExp(20);
-                addLog(`🤝 <b>[안전기금 기부]</b> 150,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30, EXP +${e})`, "text-emerald-300 font-bold");
             }
             state.sponsor[type]++;
+            gtagEvent('ad_reward_granted', { reward_type: type, env: 'web' });
             updateHUD();
             renderIdleScreen();
         }
@@ -2747,6 +2944,7 @@
         }
 
         window.onload = function () {
+            AdBridge.init(); // 배너 광고 자리 렌더링(승인 전에는 안내 플레이스홀더)
             if(hasSave()){
                 _savePaused = true; // 이어하기를 고르기 전에는 자동 저장이 기존 기록을 덮지 않도록
                 showStartScreen();
