@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>위험물 전문가 키우기: 현장 안전지킴이</title>
+    <!-- v2: 문제 고도화(오답 그럴듯하게) + 문제 풀 확장 + 출근 전 퀴즈 제거·보상 순찰 이관 + 프로신고러 요소(안전 캠페인 후원·안전기금 기부) + P5 완화 적용 -->
+    <meta name="description" content="위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·국가안전 총괄수석까지 키우는 위험물 안전관리 시뮬레이션 게임. 현장 순찰, 물질도감, 자격시험·공직 도전을 브라우저에서 무료로 플레이.">
+    <meta property="og:title" content="위험물 전문가 키우기: 현장 안전지킴이">
+    <meta property="og:description" content="현장 순찰 → 위험물 판단 → 물질도감 → 자격·승진·공직. 위험물 제1~6류 기출·법령 퀴즈로 키우는 무료 웹게임.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="canonical" href="https://mkkplus1-star.github.io/hazmat-expert-game/">
+
+    <!-- GA4: 방문·조회수 추적 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NTSP6HP2P4"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-NTSP6HP2P4');
+    </script>
+    <script src="./assets/tailwind.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        .btn-game { transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-game:active:not(:disabled) { transform: scale(0.96); }
+        .btn-game:disabled { opacity: 0.45; cursor: not-allowed; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #0f172a; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+        @keyframes floatSlow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+        .animate-float { animation: floatSlow 2.6s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col min-h-[92vh]">
+
+        <!-- 상단 상태바 (HUD - 2단 깔끔한 정렬로 글씨 잘림/줄바꿈 방지) -->
+        <header class="bg-slate-950/90 border-b border-slate-800 p-3 sm:p-4 space-y-2">
+            <!-- 1행: 일차·나이 / 공정위험도·경고 배지 -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="hud-day" class="bg-orange-500/20 text-orange-300 border border-orange-500/40 text-xs font-black px-2.5 py-0.5 rounded-lg whitespace-nowrap">DAY 1</span>
+                    <span id="hud-age" class="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-black px-2.5 py-0.5 rounded-lg whitespace-nowrap">만 22세</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <span id="hud-risk-badge" class="bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap">공정위험도 10%</span>
+                    <span id="hud-debt-badge" class="hidden bg-rose-600 text-white text-[11px] font-black px-2 py-0.5 rounded-md animate-pulse whitespace-nowrap">연체 0/3일</span>
+                    <span id="hud-fatigue-badge" class="hidden bg-orange-600 text-white text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap">⚠️ 집중력 저하</span>
+                    <button onclick="restartGame()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap" title="저장 기록을 지우고 처음부터 다시 시작">🔄 처음부터</button>
+                </div>
+            </div>
+
+            <!-- 2행: 국가기술자격 배지 + 현재 직급/직책 전체 표기 -->
+            <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800/90 px-2.5 py-1.5 rounded-xl">
+                <span id="hud-cert" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-black px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">무자격 취준생</span>
+                <span id="hud-rank" class="text-xs sm:text-sm font-black text-white leading-snug">Lv.1 인턴 · 수습사원</span>
+            </div>
+
+            <!-- 경험치 바 -->
+            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden border border-slate-700">
+                <div id="hud-exp-bar" class="bg-gradient-to-r from-orange-500 to-amber-300 h-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <!-- 핵심 자원 그리드 -->
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+                    <div class="text-[11px] text-slate-400">보유 자산</div>
+                    <div id="hud-money" class="text-xs sm:text-sm font-black text-emerald-400">40,000원</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+                    <div class="text-[11px] text-slate-400">안전 신뢰도</div>
+                    <div id="hud-trust" class="text-xs sm:text-sm font-black text-amber-400">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+                    <div class="text-[11px] text-slate-400">남은 체력</div>
+                    <div id="hud-stamina" class="text-xs sm:text-sm font-black text-sky-400">100 / 100</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 중앙 메인 스테이지 -->
+        <main id="game-stage" class="flex-1 p-4 sm:p-5 flex flex-col items-center justify-center overflow-y-auto custom-scroll">
+            <!-- 동적 렌더링 영역 -->
+        </main>
+
+        <!-- 실시간 시스템 로그 -->
+        <section class="bg-slate-950/95 border-t border-slate-800 px-3 py-2">
+            <div class="flex justify-between items-center mb-1 gap-2">
+                <span class="text-[11px] font-bold text-slate-400 shrink-0">🦺 PSM · 현장 일지</span>
+                <span id="hud-daily-net" class="text-[11px] text-sky-400 font-bold text-right truncate">급여 +20,000원 / 생활비 -35,000원</span>
+            </div>
+            <div id="log-box" class="h-20 overflow-y-auto custom-scroll text-xs space-y-1 text-slate-300 pr-1"></div>
+        </section>
+
+        <!-- 하단 메인 액션 바 -->
+        <footer class="bg-slate-900 border-t border-slate-800 p-2.5 sm:p-3 grid grid-cols-5 gap-1.5 sm:gap-2">
+            <button id="btn-patrol" onclick="startInspection()" class="btn-game bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
+                <span>🔍 현장순찰</span>
+                <span class="text-[10px] font-bold opacity-80">체력 -35</span>
+            </button>
+            <button id="btn-exam" onclick="openCareerModal()" class="btn-game bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
+                <span>🎓 자격·출마</span>
+                <span class="text-[10px] opacity-80">시험/승진/공직</span>
+            </button>
+            <button id="btn-dex" onclick="openHazmatDex()" class="btn-game bg-purple-600 hover:bg-purple-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
+                <span>🧪 물질도감</span>
+                <span id="btn-dex-count" class="text-[10px] opacity-80">0 / 12</span>
+            </button>
+            <button id="btn-gear" onclick="openGearModal()" class="btn-game bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
+                <span>🧯 장비·투자</span>
+                <span class="text-[10px] opacity-80">계측기/예방</span>
+            </button>
+            <button id="btn-next" onclick="nextDay()" class="btn-game bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
+                <span>🛌 교대마감</span>
+                <span class="text-[10px] opacity-80">정산/기출</span>
+            </button>
+        </footer>
+    </div>
+
+    <nav class="w-full max-w-2xl px-1 pt-1 pb-1 text-center text-[11px] leading-relaxed text-slate-500" aria-label="사이트 안내">
+        <a class="hover:text-slate-300" href="https://mkkplus1-star.github.io/chem-cert-cbt/" target="_blank" rel="noopener">📚 위험물·화공 자격증 CBT에서 기출 풀기 ↗</a>
+        <span class="mx-1.5 text-slate-700">·</span>
+        <a class="hover:text-slate-300" href="https://mkkplus1-star.github.io/privacy.html">개인정보처리방침</a>
+        <span class="mx-1.5 text-slate-700">·</span>
+        <a class="hover:text-slate-300" href="https://mkkplus1-star.github.io/about.html">사이트 소개</a>
+    </nav>
+
+    <script>
+    /*
+     * [밸런스 수정본] 2026-12-10 — 목표: 초고수 플레이로도 최고 엔딩(LEGEND TRUE ENDING)이
+     * 은퇴 직전(DAY 85~87, 만 65세)에 간신히 도달하는 수준으로 조정.
+     * 시뮬레이션(초고수 정답률 100% · 300~500회): 원본 DAY 27(나이 39) 100% 도달 → 수정본 DAY 85(83~86일) 약 70% 도달.
+     * 게임 로직·문항·데이터는 건드리지 않고 수치·설정만 변경. 각 변경점에는 [밸런스] 주석으로 전→후 표기.
+     * 주의: 한국위험물안전기술원장 임기는 1기당 나이 +2년을 쓰므로, 원장 3연임을 하면 은퇴(만 65세)가
+     * DAY 75로 당겨져 LEGEND 도달이 어려워진다. 원장은 'LEGEND이 아닌 다른 엔딩'용 분기로 두는 것이 설계 의도.
+     */
+        // ==========================================
+        // 1. 유틸리티 및 위험물 마스터 데이터 (제1류~제6류 기출 기반)
+        // ==========================================
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        const HAZMAT_MASTER = [
+            { id: 'kclo3', cls: '제1류', icon: '🧂', name: '염소산칼륨 (KClO₃)', qty: '지정수량 50kg', prop: '산화성 고체 · 가열·충격 시 산소 방출 폭발', fire: '다량의 물로 냉각소화 (질식소화 불가)' },
+            { id: 'na2o2', cls: '제1류', icon: '⚗️', name: '과산화나트륨 (Na₂O₂)', qty: '지정수량 50kg', prop: '알칼리금속 과산화물 · 금수성 산화성 고체', fire: '물·포소화기 엄금! 마른모래·팽창질석 질식소화' },
+            { id: 'p4_yellow', cls: '제2류', icon: '🕯️', name: '황린 (Yellow Phosphorus)', qty: '지정수량 20kg', prop: '자연발화성 물질(발화점 약 34℃) · 물속(pH9 약알칼리) 저장', fire: '다량의 물로 냉각 + 마른모래 피복 (이산화탄소 부적응)' },
+            { id: 'al_powder', cls: '제2류', icon: '🔩', name: '알루미늄분 / 금속분', qty: '지정수량 500kg', prop: '가연성 고체 · 물·산과 반응하여 수소가스 발생', fire: '주수 엄금! 마른모래·팽창진주암 질식소화' },
+            { id: 'potassium', cls: '제3류', icon: '⚡', name: '칼륨 / 나트륨 (K, Na)', qty: '지정수량 10kg', prop: '금수성 물질 · 물과 격렬 반응해 H₂ 발생 및 발화 (석유류 속 저장)', fire: '물·이산화탄소·할론 엄금! 건조사와 탄산수소염류 분말' },
+            { id: 'alkyl_al', cls: '제3류', icon: '🔥', name: '알킬알루미늄 (R₃Al)', qty: '지정수량 10kg', prop: '자연발화성 및 금수성 · 공기·물 접촉 시 즉시 폭발적 발화', fire: '팽창질석·팽창진주암·건조사 (물·포 절대 금지)' },
+            { id: 'cs2', cls: '제4류', icon: '☣️', name: '이황화탄소 (CS₂)', qty: '지정수량 50L', prop: '특수인화물 · 발화점 90~100℃(증기기관 접촉 발화), 물보다 무거워 수중저장', fire: '물(무상주수)·포·이산화탄소·분말 소화' },
+            { id: 'gasoline', cls: '제4류', icon: '⛽', name: '휘발유 (제1석유류 비수용성)', qty: '지정수량 200L', prop: '인화점 -40℃ 이하 · 증기비중 3~4로 바닥 체류, 정전기 화재 다발', fire: '포·이산화탄소·할론·분말 소화 (봉상주수 금지)' },
+            { id: 'nitroglycerin', cls: '제5류', icon: '💥', name: '니트로글리세린', qty: '지정수량 10kg', prop: '자기반응성 물질(질산에스테르류) · 산소 함유로 내부연소·타격 폭발', fire: '다량의 물로 초기 냉각 (질식소화 효과 없음)' },
+            { id: 'bpo', cls: '제5류', icon: '🧪', name: '과산화벤조일 (BPO)', qty: '지정수량 10kg', prop: '유기과산화물 · 가열·마찰·충격 시 자기분해 폭발', fire: '다량의 물로 냉각소화 및 원격 방수' },
+            { id: 'hno3', cls: '제6류', icon: '🧪', name: '질산 (HNO₃, 비중 1.49 이상)', qty: '지정수량 300kg', prop: '산화성 액체 · 불연성이나 가연물 접촉 시 발화 촉진, 유독성 NO₂ 발생', fire: '마른모래·건조사 피복 및 다량의 물로 희석·냉각' },
+            { id: 'h2o2', cls: '제6류', icon: '💧', name: '과산화수소 (36wt% 이상)', qty: '지정수량 300kg', prop: '산화성 액체 · 분해 시 산소 발생, 안정제(인산·요산) 첨가 및 통기구 마개 사용', fire: '다량의 물로 희석 및 냉각소화' }
+        ];
+
+        const DEX_MILESTONES = [
+            { count: 4, title: '초급 위험물 감시원', rewardMoney: 80000, rewardTrust: 60, desc: '위험물 4종 현장 점검 완료' }, // [밸런스] 전 120,000원/+90 → 후 80,000원/+60
+            { count: 8, title: '중급 공정안전 분석가', rewardMoney: 200000, rewardTrust: 150, desc: '위험물 8종 현장 점검 완료' }, // [밸런스] 전 350,000원/+240 → 후 200,000원/+150
+            { count: 12, title: '전류(1~6류) 마스터 안전관리자', rewardMoney: 600000, rewardTrust: 400, desc: '12종 핵심 위험물 완벽 정복!' } // [밸런스] 전 1,000,000원/+700 → 후 600,000원/+400
+        ];
+
+        const CERT_LEVELS = [
+            { id: 0, name: '무자격 취준생', title: '현장 안전보조원', wage: 20000 },
+            { id: 1, name: '위험물기능사', title: '위험물 안전관리보조자', wage: 48000 },
+            { id: 2, name: '위험물산업기사', title: '제조소등 위험물안전관리자', wage: 85000 },
+            { id: 3, name: '위험물기능장', title: '총괄 위험물안전관리책임자', wage: 135000 },
+            { id: 4, name: '화공안전기술사', title: '국가 PSM 수석심사원', wage: 210000 }
+        ];
+
+        const CORP_RANKS = [
+            { id: 0, title: '인턴 · 수습사원', bonusWage: 0, reqCert: 0, reqLv: 1, reqTrust: 0, reqInsp: 0 },
+            { id: 1, title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 1, reqLv: 2, reqTrust: 120, reqInsp: 3 },
+            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 4, reqTrust: 350, reqInsp: 8 },
+            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 7, reqTrust: 800, reqInsp: 14 },
+            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 9, reqTrust: 1400, reqInsp: 20 },
+            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 12, reqTrust: 2300, reqInsp: 28 },
+            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 14, reqTrust: 3600, reqInsp: 36 }
+        ];
+
+        // 중간 스카우트·이직·공직 영입 제안 9종
+        const CAREER_OFFERS = [
+            {
+                id: 'scout_refinery',
+                category: '🏢 헤드헌터 이직 제안',
+                badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                title: "대기업 정유사(S-Refinery) 안전환경팀 경력직 스카우트 제안!",
+                desc: "귀하의 철저한 현장 점검 이력과 위험물기능사 자격을 눈여겨본 국내 굴지의 정유사에서 즉시 정규직 대우 및 직급 1단계 상향 스카우트를 제안해 왔습니다.",
+                cond: (s) => s.certIdx >= 1 && s.corpRankIdx <= 1 && s.trust >= 150,
+                acceptText: "✅ 이직 제안 수락 (직급 즉시 1단계 상승 + 사이닝 보너스 21만 원)",
+                applyAccept: (s) => {
+                    s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
+                    s.money += 210000; // [밸런스] 전 350,000 → 후 210,000 (제안 보상 ×0.6)
+                    s.trust += 48; // [밸런스] 전 +80 → 후 +48
+                    const exp = gainExp(72); // [밸런스] 전 120 → 후 72
+                    return `대기업 정유사 이직 완료! [${CORP_RANKS[s.corpRankIdx].title}] 승진, 보너스 +210,000원, 신뢰도 +48, EXP +${exp}`;
+                }
+            },
+            {
+                id: 'public_fire_committee',
+                category: '🏛️ 공직·공공기관 위촉 제안',
+                badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                title: "소방청 중앙위험물안전위원회 민간 전문위원 위촉 제안!",
+                desc: "위험물산업기사 이상 자격을 갖춘 현장 전문가로서, 소방청 위험물 법령 개정 자문 및 사고조사 전문위원으로 위촉하겠다는 공식 공문이 도착했습니다.",
+                cond: (s) => s.certIdx >= 2 && s.trust >= 600,
+                acceptText: "🏛️ 전문위원 위촉 수락 (위촉 수당 33만 원 + 안전 신뢰도 +144)",
+                applyAccept: (s) => {
+                    s.money += 330000; // [밸런스] 전 550,000 → 후 330,000
+                    s.trust += 144; // [밸런스] 전 +240 → 후 +144
+                    const exp = gainExp(96); // [밸런스] 전 160 → 후 96
+                    return `소방청 중앙위험물안전위원회 전문위원 위촉! 수당 +330,000원, 신뢰도 +144, EXP +${exp}`;
+                }
+            },
+            {
+                id: 'scout_global_chem',
+                category: '🌐 외국계 기업 헤드헌팅',
+                badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+                title: "글로벌 화학기업(Global Chemical Korea) SHE 파트장 영입 제안!",
+                desc: "아시아 태평양 본부에서 귀하의 지정수량·방유제 정밀 감리 실적을 높이 평가하여 파격적인 연봉 인상과 함께 과장급 파트장직을 제안했습니다.",
+                cond: (s) => s.certIdx >= 2 && s.corpRankIdx >= 1 && s.corpRankIdx <= 3 && s.trust >= 850,
+                acceptText: "🌐 글로벌 기업 이직 수락 (직급 즉시 1단계 상승 + 사이닝 보너스 51만 원)",
+                applyAccept: (s) => {
+                    s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
+                    s.money += 510000; // [밸런스] 전 850,000 → 후 510,000
+                    s.trust += 108; // [밸런스] 전 +180 → 후 +108
+                    const exp = gainExp(114); // [밸런스] 전 190 → 후 114
+                    return `글로벌 화학기업 SHE 파트장 부임! [${CORP_RANKS[s.corpRankIdx].title}] 승진, 보너스 +510,000원, 신뢰도 +108, EXP +${exp}`;
+                }
+            },
+            {
+                id: 'public_moel_psm',
+                category: '🏛️ 정부 부처 특별 영입',
+                badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                title: "고용노동부 중대산업사고예방센터(PSM) 특별자문관 임명 제안!",
+                desc: "위험물기능장으로서 다수의 중대산업재해를 예방한 공로로, 전국 석유화학단지 PSM 등급 심사를 총괄하는 정부 특별자문관직을 제안받았습니다.",
+                cond: (s) => s.certIdx >= 3 && s.trust >= 1450,
+                acceptText: "🏛️ PSM 특별자문관 수락 (특별수당 72만 원 + 안전 신뢰도 +228)",
+                applyAccept: (s) => {
+                    s.money += 720000; // [밸런스] 전 1,200,000 → 후 720,000
+                    s.trust += 228; // [밸런스] 전 +380 → 후 +228
+                    s.riskGauge = Math.max(0, s.riskGauge - 15);
+                    const exp = gainExp(144); // [밸런스] 전 240 → 후 144
+                    return `고용노동부 PSM 특별자문관 취임! 수당 +720,000원, 신뢰도 +228, 위험도 -15%, EXP +${exp}`;
+                }
+            },
+            {
+                id: 'scout_semicon_cso',
+                category: '💎 초우량 대기업 임원 스카우트',
+                badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+                title: "반도체 초순수·특수가스 FAB 안전총괄 본부장(임원급) 스카우트!",
+                desc: "국가 핵심 반도체 클러스터에서 유해화학물질·특수가스 무재해 시스템을 구축할 최고 책임자로 전격 스카우트 제안을 보내왔습니다.",
+                cond: (s) => s.certIdx >= 3 && s.corpRankIdx >= 3 && s.corpRankIdx <= 5 && s.trust >= 2200,
+                acceptText: "💎 반도체 FAB 본부장 수락 (직급 즉시 1단계 상승 + 보너스 132만 원)",
+                applyAccept: (s) => {
+                    s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
+                    s.money += 1320000; // [밸런스] 전 2,200,000 → 후 1,320,000
+                    s.trust += 192; // [밸런스] 전 +320 → 후 +192
+                    const exp = gainExp(168); // [밸런스] 전 280 → 후 168
+                    return `반도체 FAB 안전총괄 본부장 취임! [${CORP_RANKS[s.corpRankIdx].title}] 승진, 보너스 +1,320,000원, 신뢰도 +192, EXP +${exp}`;
+                }
+            },
+            {
+                id: 'public_national_taskforce',
+                category: '👑 청와대·행안부 고위 공직 제안',
+                badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+                title: "행정안전부·대통령실 국가안전대진단 민관합동단장 위촉 제안!",
+                desc: "화공안전기술사 자격을 보유한 대한민국 최고 권위자로서, 범정부 국가안전대진단 민관합동단장으로 합류해 달라는 공식 요청이 도착했습니다.",
+                cond: (s) => s.certIdx === 4 && s.trust >= 2800,
+                acceptText: "👑 민관합동단장 수락 (공직 수당 180만 원 + 안전 신뢰도 +360)",
+                applyAccept: (s) => {
+                    s.money += 1800000; // [밸런스] 전 3,000,000 → 후 1,800,000
+                    s.trust += 360; // [밸런스] 전 +600 → 후 +360
+                    const exp = gainExp(210); // [밸런스] 전 350 → 후 210
+                    return `국가안전대진단 민관합동단장 위촉! 수당 +1,800,000원, 신뢰도 +360, EXP +${exp}`;
+                }
+            }
+        ];
+
+        let state = {
+            day: 1,
+            ageOffset: 0,
+            level: 1,
+            exp: 0,
+            maxExp: 110,
+            money: 40000,
+            trust: 0,
+            stamina: 100,
+            maxStamina: 100,
+            debtDays: 0,
+            riskGauge: 10,
+            certIdx: 0,
+            corpRankIdx: 0,
+            inspectionsDone: 0,
+            auditsDone: 0,
+            auditsToday: 0, // [밸런스] 추가: 일일 외부감리 횟수 (1회/일 제한용)
+            safetyToday: 0, // [밸런스] 추가: 일일 안전설비 정비 횟수 (2회/일 제한용)
+            agencyTerms: 0,
+            agencyLastFailed: false,
+            gameEnded: false,
+            upgrades: {
+                detector: 1,
+                stamina: 1
+            },
+            dex: {},
+            claimedMilestones: [],
+            seenOffers: [],
+            usedAccidentIdx: [],
+            sponsor: { day: 0, exp: 0, stamina: 0, money: 0, donate: 0 }, // [프로신고러] 광고 보상 3종 → 안전 캠페인 후원 + 공익재단 기부 → 안전기금 기부 (하루 각 1회)
+            usedCalcIdx: []
+        };
+
+        /* ================= 저장·이어하기 (localStorage, 게임 로직·밸런스·문항과 무관) ================= */
+        const SAVE_KEY = "hazmatMasterSaveV1"; // 위험물 전문가 키우기 전용 저장 키 (화학 커리어 게임과 다름)
+        let _savePaused = false; // 시작 화면에서 이어하기를 고르기 전에는 자동 저장이 기존 기록을 덮지 않도록
+        function saveGame(){
+            if(_savePaused || state.gameEnded) return;
+            try{ localStorage.setItem(SAVE_KEY, JSON.stringify({ v:1, state })); }catch(e){ /* 저장 실패는 게임 진행에 영향 없음 */ }
+        }
+        function loadSaveData(){
+            try{ const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+        }
+        function hasSave(){ const d = loadSaveData(); return !!(d && d.state && !d.state.gameEnded); }
+        function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+        function restoreSave(){
+            const d = loadSaveData();
+            if(!d || !d.state) return false;
+            state = Object.assign(state, d.state);
+            return true;
+        }
+        function continueGame(){
+            _savePaused = false;
+            if(restoreSave()){ renderIdleScreen(); }
+        }
+        function restartGame(){
+            if(hasSave() && !confirm("저장된 기록이 삭제되고 처음부터 시작합니다. 계속할까요?")) return;
+            _savePaused = false;
+            clearSave();
+            location.reload();
+        }
+        function showStartScreen(){
+            const s = loadSaveData().state;
+            const age = 22 + Math.floor((s.day - 1) / 2) + (s.ageOffset || 0);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md text-center space-y-4">
+                    <div class="text-5xl animate-float">🦺🧪</div>
+                    <h2 class="text-xl font-black text-white">위험물 전문가 키우기</h2>
+                    <p class="text-sm text-amber-300 font-bold">💾 저장된 기록이 있습니다</p>
+                    <p class="text-xs text-slate-300">DAY ${s.day} · 만 ${age}세 · 자산 ${s.money.toLocaleString()}원 · 안전 신뢰도 ${s.trust.toLocaleString()}</p>
+                    <button onclick="continueGame()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">▶ 이어하기</button>
+                    <button onclick="restartGame()" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-black py-3 rounded-xl text-sm">🔄 새로 시작 (기록 삭제)</button>
+                </div>`;
+        }
+
+        function addLog(html, cls = "text-slate-300") {
+            const box = document.getElementById('log-box');
+            if (!box) return;
+            const p = document.createElement('p');
+            p.className = cls;
+            p.innerHTML = `<span class="text-slate-500">[D${state.day}]</span> ${html}`;
+            box.prepend(p);
+        }
+
+        function getCurrentAge() {
+            return 22 + Math.floor((state.day - 1) / 2) + state.ageOffset;
+        }
+
+        function getDailyWage() {
+            return CERT_LEVELS[state.certIdx].wage + CORP_RANKS[state.corpRankIdx].bonusWage;
+        }
+
+        function getDailyLivingCost() {
+            return 35000 + (state.level - 1) * 6000; // [밸런스] 전 4,500/Lv → 후 6,000/Lv
+        }
+
+        function getRankTitle() {
+            const corp = CORP_RANKS[state.corpRankIdx];
+            if (state.agencyTerms >= 3) return `Lv.${state.level} ${state.agencyTerms}연임 한국안전기술원장`;
+            if (state.agencyTerms === 2) return `Lv.${state.level} 재임 한국안전기술원장`;
+            if (state.agencyTerms === 1) return `Lv.${state.level} 초임 한국안전기술원장`;
+            return `Lv.${state.level} ${corp.title}`;
+        }
+
+        function registerHazmat(id) {
+            if (!state.dex[id]) {
+                state.dex[id] = 1;
+                const item = HAZMAT_MASTER.find(x => x.id === id);
+                if (item) {
+                    addLog(`🧪 <b>[물질도감 신규 등재!]</b> [${item.cls}] ${item.name} (${item.qty}) 데이터가 기록되었습니다!`, "text-purple-300 font-bold");
+                }
+            } else {
+                state.dex[id]++;
+            }
+        }
+
+        function gainExp(amount) {
+            const gained = Math.round(amount);
+            state.exp += gained;
+            while (state.exp >= state.maxExp) {
+                state.exp -= state.maxExp;
+                state.level++;
+                state.maxExp = Math.round(state.maxExp * 1.27 + 32); // [밸런스] 전 ×1.22+25 → 후 ×1.27+32
+                state.maxStamina += 4; // [밸런스] 전 +5 → 후 +4
+                state.stamina = Math.min(state.maxStamina, state.stamina + 20); // [밸런스] 전 +25 → 후 +20
+                addLog(`🎉 <b>LEVEL UP! Lv.${state.level} 달성!</b> 최대 체력 +4, 체력 +20 회복!`, "text-yellow-300 font-bold");
+            }
+            return gained;
+        }
+
+        function updateHUD() {
+            const age = getCurrentAge();
+            const cert = CERT_LEVELS[state.certIdx];
+            const wage = getDailyWage();
+            const cost = getDailyLivingCost();
+            document.getElementById('hud-day').textContent = `DAY ${state.day}`;
+            document.getElementById('hud-age').textContent = `만 ${age}세`;
+            document.getElementById('hud-cert').textContent = cert.name;
+            document.getElementById('hud-rank').textContent = getRankTitle();
+            document.getElementById('hud-money').textContent = `${state.money.toLocaleString()}원`;
+            document.getElementById('hud-money').className = `text-xs sm:text-sm font-black ${state.money < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+            document.getElementById('hud-trust').textContent = state.trust.toLocaleString();
+            document.getElementById('hud-stamina').textContent = `${state.stamina} / ${state.maxStamina}`;
+            document.getElementById('hud-stamina').className = `text-xs sm:text-sm font-black ${state.stamina <= 30 ? 'text-rose-400 animate-pulse' : 'text-sky-400'}`;
+
+            const pct = Math.min(100, Math.round((state.exp / state.maxExp) * 100));
+            document.getElementById('hud-exp-bar').style.width = `${pct}%`;
+
+            document.getElementById('hud-daily-net').textContent = `급여 +${wage.toLocaleString()}원 / 생활비 -${cost.toLocaleString()}원`;
+            document.getElementById('btn-dex-count').textContent = `${Object.keys(state.dex).length} / ${HAZMAT_MASTER.length}`;
+
+            const riskBadge = document.getElementById('hud-risk-badge');
+            riskBadge.textContent = `공정위험도 ${state.riskGauge}%`;
+            if (state.riskGauge >= 70) {
+                riskBadge.className = "bg-rose-600 text-white text-[11px] font-black px-2 py-0.5 rounded-md animate-pulse whitespace-nowrap";
+            } else if (state.riskGauge >= 40) {
+                riskBadge.className = "bg-amber-600 text-white text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap";
+            } else {
+                riskBadge.className = "bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap";
+            }
+
+            const debtBadge = document.getElementById('hud-debt-badge');
+            if (state.debtDays > 0) {
+                debtBadge.classList.remove('hidden');
+                debtBadge.textContent = `연체 ${state.debtDays}/3일`;
+            } else {
+                debtBadge.classList.add('hidden');
+            }
+
+            const fatBadge = document.getElementById('hud-fatigue-badge');
+            if (state.stamina <= 30) fatBadge.classList.remove('hidden');
+            else fatBadge.classList.add('hidden');
+
+            document.getElementById('btn-patrol').disabled = state.gameEnded || state.stamina < 35; // [밸런스] 전 25 → 후 35
+            document.getElementById('btn-exam').disabled = state.gameEnded;
+            document.getElementById('btn-dex').disabled = state.gameEnded;
+            document.getElementById('btn-gear').disabled = state.gameEnded;
+            document.getElementById('btn-next').disabled = state.gameEnded;
+
+            if (!state.gameEnded) {
+                if (state.riskGauge >= 100) {
+                    triggerEnding('bad_explosion');
+                } else if (age >= 65) {
+                    const dexCnt = Object.keys(state.dex).length;
+                    if (state.corpRankIdx === 6 && state.trust >= 3500) {
+                        triggerEnding('cso_executive');
+                    } else if (state.certIdx === 4 && state.trust >= 3500 && state.money >= 5000000) {
+                        triggerEnding('hero_corp');
+                    } else if (state.certIdx >= 3 && state.trust >= 2500 && dexCnt >= 10) {
+                        triggerEnding('star_educator');
+                    } else if (state.certIdx >= 2 || state.corpRankIdx >= 3) {
+                        triggerEnding('normal_manager');
+                    } else {
+                        triggerEnding('age65_retire');
+                    }
+                }
+            }
+            saveGame(); // 자동 저장: 상태가 바뀔 때마다 전체 진행 상황 저장
+        }
+
+        function renderIdleScreen(extraHtml = "") {
+            updateHUD();
+            if (state.gameEnded) return;
+            const age = getCurrentAge();
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md text-center space-y-4">
+                    <div class="inline-flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3.5 py-1.5 rounded-full text-xs text-slate-300">
+                        <span>📟 복합가스·열화상 계측기 Lv.${state.upgrades.detector}</span>
+                        <span>•</span>
+                        <span>남은 체력: <b class="text-sky-400">${state.stamina} / ${state.maxStamina}</b></span>
+                    </div>
+                    <div class="text-5xl animate-float">🦺🧪</div>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-black text-white">${getRankTitle()} (만 ${age}세)</h2>
+                        <p class="text-xs text-slate-400 mt-1">현장 순찰로 위험물을 점검해 생계를 유지하고, 사내 승진과 상위 국가기술자격·국가 안전 수장에 도전하세요!</p>
+                    </div>
+                    ${state.riskGauge >= 65 ? `<div class="bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs p-2.5 rounded-xl font-bold">🚨 경고: 공장 공정위험도(${state.riskGauge}%)가 임계치(100%)에 근접했습니다! 현장 점검으로 위험도를 낮추세요!</div>` : ''}
+                    ${sponsorCardHtml()}
+                    ${extraHtml}
+                </div>
+            `;
+        }
+
+
+        // [프로신고러] 광고 보상 3종(EXP·체력·지원금, 하루 한도) → '안전 캠페인 후원' / 공익재단 기부(30만원→명성+110) → '안전기금 기부' (각색, 소액·하루 각 1회 보조 수단)
+        function sponsorCardHtml() {
+            const usedToday = state.sponsor.day === state.day;
+            const used = (k) => usedToday && state.sponsor[k] > 0;
+            const dis = (k) => (state.gameEnded || used(k)) ? 'disabled' : '';
+            return `
+                    <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-left space-y-2">
+                        <div class="text-xs font-black text-amber-300">🎁 안전 캠페인 후원 · 안전기금 기부 (하루 각 1회)</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="claimSponsor('exp')" ${dis('exp')} class="btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +25${used('exp') ? ' · 완료' : ''}</span></button>
+                            <button onclick="claimSponsor('stamina')" ${dis('stamina')} class="btn-game bg-sky-700 hover:bg-sky-600 text-white font-black py-2 rounded-lg text-xs">💧 캠페인 시청<br><span class="text-[10px] opacity-80">체력 +20${used('stamina') ? ' · 완료' : ''}</span></button>
+                            <button onclick="claimSponsor('money')" ${dis('money')} class="btn-game bg-amber-700 hover:bg-amber-600 text-white font-black py-2 rounded-lg text-xs">💰 캠페인 시청<br><span class="text-[10px] opacity-80">지원금 +20,000원${used('money') ? ' · 완료' : ''}</span></button>
+                            <button onclick="claimSponsor('donate')" ${(state.gameEnded || used('donate') || state.money < 150000) ? 'disabled' : ''} class="btn-game bg-rose-700 hover:bg-rose-600 text-white font-black py-2 rounded-lg text-xs">🤝 안전기금 기부<br><span class="text-[10px] opacity-80">15만원 → 신뢰도 +30·EXP +20${used('donate') ? ' · 완료' : ''}</span></button>
+                        </div>
+                    </div>`;
+        }
+
+        function claimSponsor(type) {
+            if (state.gameEnded) return;
+            if (state.sponsor.day !== state.day) state.sponsor = { day: state.day, exp: 0, stamina: 0, money: 0, donate: 0 };
+            if (state.sponsor[type] > 0) return;
+            if (type === 'exp') {
+                const e = gainExp(25);
+                addLog(`🎁 <b>[안전 캠페인 후원]</b> 캠페인 영상 시청 완료! EXP +${e}`, "text-emerald-300 font-bold");
+            } else if (type === 'stamina') {
+                const before = state.stamina;
+                state.stamina = Math.min(state.maxStamina, state.stamina + 20);
+                addLog(`🎁 <b>[안전 캠페인 후원]</b> 캠페인 영상 시청 완료! 체력 +${state.stamina - before}`, "text-sky-300 font-bold");
+            } else if (type === 'money') {
+                state.money += 20000;
+                addLog(`🎁 <b>[안전 캠페인 후원]</b> 캠페인 영상 시청 완료! 안전활동 지원금 +20,000원`, "text-amber-300 font-bold");
+            } else if (type === 'donate') {
+                if (state.money < 150000) return;
+                state.money -= 150000;
+                state.trust += 30;
+                const e = gainExp(20);
+                addLog(`🤝 <b>[안전기금 기부]</b> 150,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30, EXP +${e})`, "text-emerald-300 font-bold");
+            }
+            state.sponsor[type]++;
+            updateHUD();
+            renderIdleScreen();
+        }
+
+        // ==========================================
+        // 2. 현장 조치 성공 / 오판 페널티 처리
+        // ==========================================
+        function succeedInspection(hazmatId, title, baseMoney, baseTrust, baseExp, theoryNote) {
+            const gearMult = 1 + (state.upgrades.detector - 1) * 0.22;
+            const money = Math.round(baseMoney * gearMult * 0.8); // [밸런스] 순찰 돈 보상 ×0.8
+            const trust = Math.round(baseTrust * gearMult * 0.33) + 9; // [밸런스] P5: 순찰 신뢰도 ×0.3 → ×0.33 + 출근 전 퀴즈 보상 이관(신뢰도 +8/일) 및 P5 퀴즈 완화분(+15/일) 합산 → 순찰 성공당 +9 (하루 2~3회 기준 일일 +18~27)
+            state.money += money;
+            state.trust += trust;
+            state.inspectionsDone++;
+            state.riskGauge = Math.max(0, state.riskGauge - 8);
+            if (hazmatId) registerHazmat(hazmatId);
+            const exp = gainExp(Math.round(baseExp * 0.61) + 12); // [밸런스] 출근 전 퀴즈 보상 이관: EXP +30/일 → 순찰 성공당 +12 (하루 2~3회 기준 일일 +24~36)
+
+            addLog(`✅ <b>[${title} 조치 완료!]</b> 수당 +${money.toLocaleString()}원, 신뢰도 +${trust}, 위험도 -8%, EXP +${exp}`, "text-emerald-400 font-bold");
+            renderIdleScreen(`
+                <div class="bg-emerald-950/70 border border-emerald-500/50 p-3.5 rounded-xl text-left text-xs space-y-1.5">
+                    <div class="font-black text-emerald-300 text-sm">✅ 현장 안전조치 및 법령 진단 성공!</div>
+                    <div class="text-white font-bold">보상: +${money.toLocaleString()}원 / 신뢰도 +${trust} / 공정위험도 -8% / EXP +${exp}</div>
+                    <div class="text-slate-300 pt-1 border-t border-emerald-800/60">📘 <b>기출·실무 해설:</b> ${theoryNote}</div>
+                </div>
+            `);
+        }
+
+        function failInspection(reason, trustLoss = 14, riskAdd = 10) { // [밸런스] P5: 실패 페널티 절반 (전 신뢰도 -28/위험도 +20 → 후 -14/+10)
+            const mult = state.stamina <= 30 ? 1.3 : 1.0;
+            const finalTrustLoss = Math.round(trustLoss * mult);
+            const finalRiskAdd = Math.round(riskAdd * mult);
+            state.trust = Math.max(0, state.trust - finalTrustLoss);
+            state.riskGauge = Math.min(100, state.riskGauge + finalRiskAdd);
+
+            addLog(`🚨 <b>[현장 오판·아차사고 발생!]</b> ${reason} (신뢰도 -${finalTrustLoss}, 공정위험도 +${finalRiskAdd}%)`, "text-rose-400 font-bold");
+            updateHUD();
+            if (state.gameEnded) return;
+
+            renderIdleScreen(`
+                <div class="bg-rose-950/70 border border-rose-500/50 p-3.5 rounded-xl text-left text-xs space-y-1.5">
+                    <div class="font-black text-rose-300 text-sm">🚨 위험물 취급 오판으로 아차사고 발생!</div>
+                    <div class="text-rose-100">${reason}</div>
+                    <div class="text-rose-300 font-bold">페널티: 안전 신뢰도 -${finalTrustLoss} / 공정위험도 +${finalRiskAdd}% 상승!</div>
+                </div>
+            `);
+        }
+
+        // ==========================================
+        // 3. 현장 순찰 (기출+실무 융합 16종 + 대형산업재해 교훈 특보 6종)
+        // ==========================================
+        function startInspection() {
+            if (state.stamina < 35 || state.gameEnded) return; // [밸런스] 전 25 → 후 35
+            state.stamina -= 35; // [밸런스] 전 25 → 후 35 (하루 순찰 4회 → 2~3회)
+            updateHUD();
+
+            if (Math.random() < 0.28) {
+                scenarioMajorAccident();
+                return;
+            }
+
+            const scenarios = [
+                scenarioDesignatedQtyCalc,
+                scenarioDesignatedQtyCalc,
+                scenarioClass3WaterBan,
+                scenarioClass4Submerged,
+                scenarioMixedStorageRule,
+                scenarioDikeCapacityCalc,
+                scenarioClass5ShockHeat,
+                scenarioClass6Oxidizer,
+                scenarioStaticElectricity,
+                scenarioWarningPlacardPractical,
+                scenarioTankLorryPractical,
+                scenarioClearanceAndRulesPractical,
+                scenarioExtinguishingPractical,
+                scenarioSpillResponse,
+                scenarioVentilationFailure,
+                scenarioHotWork
+            ];
+            scenarios[randInt(0, scenarios.length - 1)]();
+        }
+
+        function scenarioClass3WaterBan() {
+            const opts = shuffleArray([
+                { text: "🪣 주수 및 CO₂·할론 소화기를 즉시 제지하고, 마른모래(건조사)·팽창질석으로 질식소화한다", ok: true },
+                { text: "🚒 옥내소화전 호스를 전개해 다량의 물로 냉각소화를 실시한다", ok: false },
+                { text: "🧯 이산화탄소(CO₂) 소화기를 분사해 산소를 차단하고 냉각 효과를 유도한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-rose-500/20 text-rose-300 text-xs font-black px-3 py-1 rounded-full">⚡ [제3류 위험물] 시약창고 초기 발화</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">실험실 보관함에서 보호액(석유)이 새어 나온 <b>금속 나트륨(Na) 및 칼륨(K)</b> 시약병 주변에 불꽃이 튀었습니다! 현장 작업자가 소화전을 잡으려 합니다. 즉각 지시하세요!</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveClass3(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-rose-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveClass3 = (ok) => {
+                if (ok) succeedInspection('potassium', "제3류 금수성 물질 소화", 55000, 30, 48, "칼륨·나트륨은 물과 반응해 수소가스 폭발을 일으키며, 고온에서 CO₂·할론과도 반응하므로 마른모래·팽창질석·탄산수소염류 분말로 소화합니다.");
+                else failInspection("금수성 물질에 물 또는 CO₂를 사용해 격렬한 수소 폭발 반응이 일어났습니다!", 18, 13);
+            };
+        }
+
+        function scenarioClass4Submerged() {
+            const isCs2 = Math.random() < 0.5;
+            const title = isCs2 ? "이황화탄소(CS₂) 옥외저장탱크" : "황린(Yellow Phosphorus) 저장용기";
+            const hazId = isCs2 ? "cs2" : "p4_yellow";
+            const opts = isCs2 ? shuffleArray([
+                { text: "💧 증기 발화점이 90~100℃로 극히 낮고 물보다 무거우므로 수중저장을 유지해 증기 발생을 억제한다", ok: true },
+                { text: "🛢️ 물과 접촉 시 서서히 가수분해되므로 수조 물을 모두 배수하고 등유·경유를 채워 보관한다", ok: false },
+                { text: "🔥 겨울철 점도 상승을 막기 위해 110℃ 증기 가열 파이프 바로 옆에 탱크를 밀착 배치한다", ok: false }
+            ]) : shuffleArray([
+                { text: "💧 공기 중 자연발화(발화점 약 34℃)를 막기 위해 pH 9 정도의 약알칼리성 물속에 완전히 잠기게 저장한다", ok: true },
+                { text: "🔥 물과 반응해 유독성 포스핀 가스가 발생하므로 수조 물을 빼내고 건조한 공기 중에 보관한다", ok: false },
+                { text: "🧯 수조 물이 얼어붙을 수 있으므로 물을 제거하고 이산화탄소(CO₂) 소화기만 비치해 관리한다", ok: false }
+            ]);
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-amber-500/20 text-amber-300 text-xs font-black px-3 py-1 rounded-full">☣️ 특수 저장기준 점검: ${title}</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">신입 작업자가 <b>"${title} 수조에 물이 차 있는데 배수할까요?"</b>라고 물어왔습니다. 기출 이론에 근거한 정확한 실무 지시는?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveSubmerged(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-amber-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveSubmerged = (ok) => {
+                if (ok) {
+                    const note = isCs2
+                        ? "이황화탄소(제4류 특수인화물, 지정수량 50L)는 비중이 1.26으로 물보다 무겁고 발화점이 90~100℃로 낮아 가연성 증기 억제를 위해 수중저장합니다."
+                        : "황린(제2류 가연성고체, 지정수량 20kg)은 발화점이 약 34℃로 공기 중 자연발화하므로 물속(약알칼리성)에 저장합니다.";
+                    succeedInspection(hazId, `${title} 수중저장 확인`, 50000, 28, 45, note);
+                } else {
+                    failInspection("수중저장 대상 물질의 물을 배수하도록 지시해 유독 증기 누출 및 자연발화 직전까지 갔습니다!", 15, 11);
+                }
+            };
+        }
+
+        const DESIGNATED_QTY_PROBLEMS = [
+            {
+                hazId: 'gasoline',
+                q: "옥내저장소에 ①휘발유 100L, ②등유 300L, ③중유 400L를 함께 저장 중입니다. 지정수량 배수의 합계와 법적 판정은?",
+                ans: "1.0배 (100/200 + 300/1000 + 400/2000 = 1.0배이므로 제조소등 허가 대상이다)",
+                traps: [
+                    "0.9배 (100/200 + 300/1000 + 400/4000 = 0.9배이므로 지정수량 미만이다)",
+                    "1.3배 (100/200 + 300/500 + 400/2000 = 1.3배이므로 제조소등 허가 대상이다)"
+                ],
+                note: "휘발유(제1석유류 비수용성 200L), 등유(제2석유류 비수용성 1,000L), 중유(제3석유류 비수용성 2,000L)이므로 합계 1.0배(지정수량 이상)입니다."
+            },
+            {
+                hazId: 'potassium',
+                q: "실험실에 ①칼륨 4kg, ②황린 6kg, ③염소산칼륨 25kg이 보관되어 있습니다. 지정수량 배수의 합계와 판정은?",
+                ans: "1.2배 (4/10 + 6/20 + 25/50 = 1.2배이므로 무허가 지정수량 이상 저장이다)",
+                traps: [
+                    "0.95배 (4/10 + 6/20 + 25/100 = 0.95배이므로 지정수량 미만이다)",
+                    "1.7배 (4/10 + 6/20 + 25/25 = 1.7배이므로 무허가 지정수량 이상 저장이다)"
+                ],
+                note: "칼륨(제3류 10kg), 황린(제2류 20kg), 염소산칼륨(제1류 50kg)이므로 0.4 + 0.3 + 0.5 = 1.2배입니다."
+            },
+            {
+                hazId: 'gasoline',
+                q: "저장창고에 ①아세톤(수용성) 200L, ②에탄올(알코올류) 100L, ③경유(비수용성) 200L를 보관 중입니다. 지정수량 배수의 합계는?",
+                ans: "0.95배 (200/400 + 100/400 + 200/1000 = 0.95배이므로 지정수량 미만이다)",
+                traps: [
+                    "1.45배 (200/200 + 100/400 + 200/1000 = 1.45배이다)",
+                    "0.85배 (200/400 + 100/400 + 200/2000 = 0.85배이므로 지정수량 미만이다)"
+                ],
+                note: "아세톤(제1석유류 수용성 400L), 에탄올(알코올류 400L), 경유(제2석유류 비수용성 1,000L)이므로 0.5 + 0.25 + 0.2 = 0.95배입니다."
+            },
+            {
+                hazId: 'cs2',
+                q: "특수화학창고에 ①이황화탄소 25L, ②디에틸에테르 25L, ③벤젠(비수용성) 100L, ④피리딘(수용성) 200L를 저장 중입니다. 지정수량 배수 합계는?",
+                ans: "2.0배 (25/50 + 25/50 + 100/200 + 200/400 = 2.0배이다)",
+                traps: [
+                    "1.75배 (25/50 + 25/50 + 100/400 + 200/400 = 1.75배이다)",
+                    "2.5배 (25/50 + 25/50 + 100/200 + 200/200 = 2.5배이다)"
+                ],
+                note: "이황화탄소·디에틸에테르는 특수인화물(50L), 벤젠은 제1석유류 비수용성(200L), 피리딘은 제1석유류 수용성(400L)이므로 0.5+0.5+0.5+0.5 = 2.0배입니다."
+            },
+            {
+                hazId: 'h2o2',
+                q: "제6류 위험물 저장소에 ①질산 150kg, ②과산화수소(36wt% 이상) 150kg, ③브롬 150kg이 함께 저장되어 있습니다. 지정수량 배수의 합계는?",
+                ans: "1.5배 (제6류 위험물은 모든 품명의 지정수량이 300kg이므로 450/300 = 1.5배이다)",
+                traps: [
+                    "2.75배 (150/100 + 150/200 + 150/300 = 2.75배이다)",
+                    "1.0배 (질산은 산화성 액체이나 불연성이므로 배수 합산에서 제외하고 300/300 = 1.0배이다)"
+                ],
+                note: "제6류 산화성 액체(과염소산·과산화수소·질산·할로겐간화합물 등)는 전 품목 지정수량이 300kg입니다."
+            },
+            {
+                hazId: 'kclo3',
+                q: "제1류 산화성 고체 창고에 ①아염소산나트륨 25kg, ②질산칼륨 150kg, ③중크롬산칼륨 500kg이 저장되어 있습니다. 지정수량 배수의 합계는?",
+                ans: "1.5배 (25/50 + 150/300 + 500/1000 = 1.5배이다)",
+                traps: [
+                    "2.25배 (25/50 + 150/200 + 500/500 = 2.25배이다)",
+                    "1.25배 (25/100 + 150/300 + 500/1000 = 1.25배이다)"
+                ],
+                note: "제1류 지정수량은 50kg(아염소산·염소산·과염소산염류, 무기과산화물), 300kg(브롬산·질산·요오드산염류), 1,000kg(과망간산·중크롬산염류)입니다."
+            },
+            {
+                hazId: 'al_powder',
+                q: "제2류 가연성 고체 창고에 ①황화린 50kg, ②적린 50kg, ③유황 100kg, ④마그네슘 250kg을 보관 중입니다. 지정수량 배수의 합계는?",
+                ans: "2.0배 (50/100 + 50/100 + 100/100 + 250/500 = 2.0배이다)",
+                traps: [
+                    "2.25배 (50/100 + 50/100 + 100/100 + 250/1000 = 2.25배이다)",
+                    "1.5배 (50/100 + 50/200 + 100/200 + 250/1000 = 1.5배이다)"
+                ],
+                note: "황린(20kg) 외에 황화린·적린·유황은 100kg, 철분·금속분·마그네슘·인화성고체는 500kg입니다."
+            },
+            {
+                hazId: 'bpo',
+                q: "제5류 자기반응성 물질 저장소에 ①과산화벤조일 5kg, ②트리니트로톨루엔(TNT) 100kg, ③니트로셀룰로오스 5kg을 저장 중입니다. 지정수량 배수는?",
+                ans: "1.5배 (5/10 + 100/200 + 5/10 = 1.5배이다)",
+                traps: [
+                    "1.05배 (5/10 + 100/200 + 5/100 = 1.05배이다)",
+                    "2.0배 (5/10 + 100/100 + 5/10 = 2.0배이다)"
+                ],
+                note: "과산화벤조일(유기과산화물 10kg), 니트로셀룰로오스(질산에스테르류 10kg), TNT(니트로화합물 200kg)이므로 0.5 + 0.5 + 0.5 = 1.5배입니다."
+            },
+            {
+                hazId: 'gasoline',
+                q: "옥내저장소에 ①휘발유 150L, ②메탄올 200L, ③톨루엔 100L를 함께 저장 중입니다. 지정수량 배수의 합계는?",
+                ans: "1.75배 (150/200 + 200/400 + 100/200 = 1.75배이다)",
+                traps: [
+                    "1.5배 (150/200 + 200/400 + 100/400 = 1.5배이다)",
+                    "2.5배 (150/100 + 200/400 + 100/200 = 2.5배이다)"
+                ],
+                note: "휘발유(제1석유류 비수용성 200L), 메탄올(알코올류 400L), 톨루엔(제1석유류 비수용성 200L)이므로 0.75 + 0.5 + 0.5 = 1.75배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'hno3',
+                q: "제6류 위험물 저장소에 ①과염소산 90kg, ②브롬 60kg, ③과산화수소(36wt% 이상) 60kg이 함께 저장되어 있습니다. 지정수량 배수의 합계는?",
+                ans: "0.7배 (90/300 + 60/300 + 60/300 = 0.7배이므로 지정수량 미만이다)",
+                traps: [
+                    "1.4배 (90/100 + 60/200 + 60/300 = 1.4배이다)",
+                    "0.6배 (90/300 + 60/300 + 60/600 = 0.6배이므로 지정수량 미만이다)"
+                ],
+                note: "제6류 산화성 액체는 전 품목 지정수량 300kg이므로 (90 + 60 + 60)/300 = 0.7배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'kclo3',
+                q: "제1류 산화성 고체 창고에 ①과산화칼륨 30kg, ②브롬산칼륨 150kg, ③과망간산칼륨 500kg이 저장되어 있습니다. 지정수량 배수의 합계는?",
+                ans: "1.6배 (30/50 + 150/300 + 500/1000 = 1.6배이다)",
+                traps: [
+                    "1.35배 (30/50 + 150/300 + 500/2000 = 1.35배이다)",
+                    "2.6배 (30/50 + 150/100 + 500/1000 = 2.6배이다)"
+                ],
+                note: "과산화칼륨(무기과산화물 50kg), 브롬산칼륨(브롬산염류 300kg), 과망간산칼륨(과망간산염류 1,000kg)이므로 0.6 + 0.5 + 0.5 = 1.6배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'al_powder',
+                q: "제2류 가연성 고체 창고에 ①황린 10kg, ②철분 250kg, ③유황 50kg을 보관 중입니다. 지정수량 배수의 합계는?",
+                ans: "1.5배 (10/20 + 250/500 + 50/100 = 1.5배이다)",
+                traps: [
+                    "1.25배 (10/40 + 250/500 + 50/100 = 1.25배이다)",
+                    "2.0배 (10/10 + 250/500 + 50/100 = 2.0배이다)"
+                ],
+                note: "황린(20kg), 철분(금속분 500kg), 유황(100kg)이므로 0.5 + 0.5 + 0.5 = 1.5배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'cs2',
+                q: "특수화학창고에 ①아세트알데히드 30L, ②산화프로필렌 20L, ③아세톤(수용성) 200L를 저장 중입니다. 지정수량 배수 합계는?",
+                ans: "1.5배 (30/50 + 20/50 + 200/400 = 1.5배이다)",
+                traps: [
+                    "1.2배 (30/100 + 20/50 + 200/400 = 1.2배이다)",
+                    "2.0배 (30/50 + 20/50 + 200/200 = 2.0배이다)"
+                ],
+                note: "아세트알데히드·산화프로필렌은 특수인화물(50L), 아세톤은 제1석유류 수용성(400L)이므로 0.6 + 0.4 + 0.5 = 1.5배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'bpo',
+                q: "제5류 자기반응성 물질 저장소에 ①니트로셀룰로오스 8kg, ②아조비스이소부티로니트릴(AIBN) 100kg, ③트리니트로톨루엔(TNT) 50kg을 저장 중입니다. 지정수량 배수는?",
+                ans: "1.55배 (8/10 + 100/200 + 50/200 = 1.55배이다)",
+                traps: [
+                    "1.3배 (8/10 + 100/400 + 50/200 = 1.3배이다)",
+                    "2.05배 (8/10 + 100/100 + 50/200 = 2.05배이다)"
+                ],
+                note: "니트로셀룰로오스(질산에스테르류 10kg), AIBN(아조화합물 200kg), TNT(니트로화합물 200kg)이므로 0.8 + 0.5 + 0.25 = 1.55배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'gasoline',
+                q: "옥내저장소에 ①등유 500L, ②중유 1,000L, ③기어유(제4석유류) 3,000L를 함께 저장 중입니다. 지정수량 배수의 합계는?",
+                ans: "1.5배 (500/1000 + 1000/2000 + 3000/6000 = 1.5배이다)",
+                traps: [
+                    "1.25배 (500/1000 + 1000/4000 + 3000/6000 = 1.25배이다)",
+                    "2.0배 (500/500 + 1000/2000 + 3000/6000 = 2.0배이다)"
+                ],
+                note: "등유(제2석유류 비수용성 1,000L), 중유(제3석유류 비수용성 2,000L), 기어유(제4석유류 6,000L)이므로 0.5 + 0.5 + 0.5 = 1.5배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+            {
+                hazId: 'potassium',
+                q: "실험실에 ①나트륨 5kg, ②탄화칼슘 150kg, ③알킬리튬 2kg이 보관되어 있습니다. 지정수량 배수의 합계와 판정은?",
+                ans: "1.2배 (5/10 + 150/300 + 2/10 = 1.2배이므로 무허가 지정수량 이상 저장이다)",
+                traps: [
+                    "0.95배 (5/10 + 150/600 + 2/10 = 0.95배이므로 지정수량 미만이다)",
+                    "2.0배 (5/10 + 150/300 + 2/2 = 2.0배이다)"
+                ],
+                note: "나트륨(제3류 10kg), 탄화칼슘(제3류 300kg), 알킬리튬(제3류 10kg)이므로 0.5 + 0.5 + 0.2 = 1.2배입니다. [근거: 위험물안전관리법 시행령 별표 3]"
+            },
+        ];
+
+        function scenarioDesignatedQtyCalc() {
+            if (state.usedCalcIdx.length >= DESIGNATED_QTY_PROBLEMS.length) state.usedCalcIdx = [];
+            const avail = DESIGNATED_QTY_PROBLEMS.map((_, i) => i).filter(i => !state.usedCalcIdx.includes(i));
+            const idx = avail[randInt(0, avail.length - 1)];
+            state.usedCalcIdx.push(idx);
+            const p = DESIGNATED_QTY_PROBLEMS[idx];
+            const opts = shuffleArray([{ text: p.ans, ok: true }, ...p.traps.map(t => ({ text: t, ok: false }))]);
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-sky-500/20 text-sky-300 text-xs font-black px-3 py-1 rounded-full">🧮 실기·실무 핵심: 위험물 분류 및 지정수량 산정</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left leading-relaxed">${p.q}</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveCalc(${o.ok}, '${p.hazId}', '${p.note.replace(/'/g, "\\'")}')" class="btn-game w-full bg-slate-800 hover:bg-sky-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveCalc = (ok, hId, note) => {
+                if (ok) succeedInspection(hId, "지정수량 배수 법령 감리", 65000, 35, 56, note);
+                else failInspection(`지정수량 배수 계산 착오로 위험물 저장 허가 기준을 오판했습니다! (${note})`, 14, 9);
+            };
+        }
+
+        function scenarioMixedStorageRule() {
+            const opts = shuffleArray([
+                { text: "📦 1·6류, 2·4류, 2·5류, 3·4류, 4·5류는 지정수량 10배 이하 등 일정 기준 하에 예외적으로 혼재가 허용된다", ok: true },
+                { text: "📦 제1류와 제2류는 지정수량 배수 합계가 10배 이하일 때 격벽 없이 혼재가 허용된다", ok: false },
+                { text: "📦 제3류 금수성 물질과 제6류 산화성 액체(질산·과산화수소수)는 1m 간격만 이격하면 동일 저장실 혼재가 허용된다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-purple-500/20 text-purple-300 text-xs font-black px-3 py-1 rounded-full">📦 옥내저장소 혼재기준 감리 (단골 기출)</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">유별을 달리하는 위험물은 원칙적으로 동일 저장소에 혼재할 수 없으나 법령상 예외가 있습니다. 현장 반장에게 설명할 옳은 기준은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveMixed(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-purple-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveMixed = (ok) => {
+                if (ok) succeedInspection('kclo3', "위험물 혼재기준 적법 감리", 65000, 35, 55, "암기 팁 '16, 24, 25, 34, 45'(1·6류, 2·4류, 2·5류, 3·4류, 4·5류)만 예외적으로 혼재 가능하며(황린 등 일부 제외), 나머지는 격벽 구획이 필수입니다!");
+                else failInspection("위험물 혼재기준을 잘못 적용해 제1류 산화제와 가연성 물질이 인접 적치되었습니다!", 15, 11);
+            };
+        }
+
+        function scenarioDikeCapacityCalc() {
+            const isVoidVol = Math.random() < 0.5;
+            const q = isVoidVol
+                ? "옥외탱크저장소의 탱크 '공간용적(전체 내용적의 5~10%)'을 산정할 때 탱크 내용적에서 제외(공제)하는 부속 공간과 계산 방식은?"
+                : "방유제 내부에 옥외저장탱크 3기(①40만 L, ②25만 L, ③15만 L)와 다른 탱크의 기초·간막이 둑이 설치되어 있습니다. 방유제 유효용량 기준은?";
+            const opts = isVoidVol ? shuffleArray([
+                { text: "📐 탱크 내용적에서 지붕 부분을 제외한 동체 부분의 5% 이상 10% 이하로 산정하며, 소화설비 방출구 아래 공간을 유지한다", ok: true },
+                { text: "📐 탱크 지붕 경사부까지 포함한 총 내용적의 20% 이상을 무조건 공간용적으로 확보해야 한다", ok: false },
+                { text: "📐 탱크 내용적에서 지붕 부분을 제외한 동체 부분의 3% 이상 5% 이하로 산정하며, 소화설비 방출구 아래 공간을 유지한다", ok: false }
+            ]) : shuffleArray([
+                { text: "📐 최대 탱크(40만 L) 용량의 110%인 44만 L 이상이 되어야 하며, 방유제 내 다른 탱크 기초·간막이 둑 체적은 공제하고 산정한다", ok: true },
+                { text: "📐 3기 탱크 전체 합계(80만 L)의 110%인 88만 L 이상이어야 하며 내부 기초 체적은 별도로 공제하지 않는다", ok: false },
+                { text: "📐 최대 탱크 용량의 100%(40만 L) 이상만 확보하면 되며, 간막이 둑은 최대 탱크 용량의 50% 이상으로 설치한다", ok: false }
+            ]);
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-indigo-500/20 text-indigo-300 text-xs font-black px-3 py-1 rounded-full">🏗️ 실기 단골 계산: 옥외탱크 방유제·공간용적</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">${q}</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveDike(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-indigo-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveDike = (ok) => {
+                if (ok) succeedInspection('gasoline', "옥외탱크 방유제·용적 감리", 62000, 32, 54, "위험물안전관리법 시행규칙 별표 6: 방유제 용량은 최대 탱크 1기 용량의 110% 이상(내부 기초·간막이 둑·배관 체적 공제), 탱크 공간용적은 내용적의 5~10%입니다.");
+                else failInspection("방유제 유효용량 및 공간용적 산정 착오로 시공 부적합 판정을 받았습니다!", 14, 10);
+            };
+        }
+
+        function scenarioClass5ShockHeat() {
+            const opts = shuffleArray([
+                { text: "💧 분자 내 산소를 함유해 자체 연소하므로 질식소화는 무효! 다량의 물로 초기 냉각소화하고 마찰·충격을 엄금한다", ok: true },
+                { text: "🧯 공기(산소) 공급만 차단하면 즉시 꺼지므로 포소화약제나 마른모래로 덮어 질식소화한다", ok: false },
+                { text: "🔨 굳어진 과산화벤조일 덩어리는 온수욕(60℃)으로 녹여 소분 작업한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-red-500/20 text-red-300 text-xs font-black px-3 py-1 rounded-full">💥 [제5류 자기반응성 물질] 취급 및 소화</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left"><b>과산화벤조일(BPO) 및 니트로글리세린</b> 취급 공정의 비상대응매뉴얼을 개정 중입니다. 가장 정확한 기준은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveClass5(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-red-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveClass5 = (ok) => {
+                if (ok) succeedInspection('nitroglycerin', "제5류 자기반응성 안전조치", 65000, 34, 54, "제5류 위험물은 가연물이면서 동시에 산소를 함유(자기연소)하므로 질식소화가 불가능하며 다량의 물로 냉각해야 합니다.");
+                else failInspection("제5류 위험물의 자기연소 특성을 간과해 마찰·질식 오판 사고가 발생했습니다!", 18, 13);
+            };
+        }
+
+        function scenarioClass6Oxidizer() {
+            const opts = shuffleArray([
+                { text: "🧴 분해 산소 압력 상승으로 인한 용기 파열을 막기 위해 통기구(숨쉬기 마개)를 사용하고 인산·요산 등 안정제를 첨가한다", ok: true },
+                { text: "🔒 산소가 날아가지 않도록 고무패킹으로 용기 입구를 완전히 밀폐하고 톱밥·걸레와 함께 보관한다", ok: false },
+                { text: "🔒 과산화수소 드럼은 통기구 대신 압력방출밸브를 설치하고, 안정제 첨가는 유통기한이 지난 경우에만 실시한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-cyan-500/20 text-cyan-300 text-xs font-black px-3 py-1 rounded-full">💧 [제6류 산화성 액체] 고농도 과산화수소 관리</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">농도 36wt% 이상의 <b>고농도 과산화수소(H₂O₂)</b> 드럼통이 부풀어 오르는 현상이 감지되었습니다. 올바른 안전조치는?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveClass6(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-cyan-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveClass6 = (ok) => {
+                if (ok) succeedInspection('h2o2', "제6류 과산화수소 분해폭발 예방", 55000, 30, 48, "제6류 위험물은 그 자체는 불연성이지만 강한 산화제로 유기물 접촉 시 발화시키며, H₂O₂는 분해 산소 배출용 통기구와 안정제가 필수입니다.");
+                else failInspection("완전 밀폐 및 유기물 접촉 방치로 용기 팽창 및 산화 발화 위험이 급증했습니다!", 14, 10);
+            };
+        }
+
+        function scenarioStaticElectricity() {
+            const opts = shuffleArray([
+                { text: "⚡ 탱크로리 접지선(어스선)을 먼저 연결해 전위차를 제거하고, 유속을 제한하며 공기습도 70% 이상 유지 및 정전기제거패드를 터치한다", ok: true },
+                { text: "⚡ 빠른 하역을 위해 펌프 토출 유속을 최대로 높이고, 하역이 끝난 직후 접지선을 연결한다", ok: false },
+                { text: "⚡ 유속 제한은 하역 초기 1m/s 이하로 하되, 접지선은 하역이 끝난 직후 연결하고 하역 중에는 분리해 둔다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-amber-500/20 text-amber-300 text-xs font-black px-3 py-1 rounded-full">⛽ 주유취급소 탱크로리 유류 하역 감리</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">건조한 겨울철 주유소 지하탱크에 휘발유를 주입하기 직전입니다. 정전기 화재 예방의 필수 수칙은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveStatic(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-amber-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveStatic = (ok) => {
+                if (ok) succeedInspection('gasoline', "탱크로리 정전기 접지 감리", 52000, 28, 46, "휘발유 증기비중은 3~4로 바닥에 체류하므로 바닥 배출설비가 필요하며, 주입 전 접지 연결·유속 제한·습도 70% 이상 유지가 핵심입니다.");
+                else failInspection("정전기 방전 및 바닥 체류 유증기 관리 미흡으로 인화 위험이 급상승했습니다!", 14, 10);
+            };
+        }
+
+        function scenarioWarningPlacardPractical() {
+            const cases = [
+                {
+                    q: "위험물 실기 작업형 단골 문제입니다! ①제1류 알칼리금속 과산화물, ②제2류 철분·금속분, ③제3류 금수성 물질의 '주의사항 게시판' 바탕색과 문자는?",
+                    ans: "청색 바탕에 백색 문자로 '물기엄금'을 표시한다 (제4류·제5류 등 화기엄금은 적색 바탕에 백색 문자)",
+                    traps: [
+                        "황색 바탕에 흑색 문자로 '물기엄금'을 표시하고, 제2류 인화성고체는 녹색 바탕에 백색 문자를 쓴다",
+                        "백색 바탕에 적색 문자로 '화기주의'를 표시하며 규격은 가로 0.3m 이상, 세로 0.3m 이상이다"
+                    ],
+                    note: "게시판 규격은 가로 0.6m 이상 × 세로 0.3m 이상이며, 물기엄금(청색 바탕/백색 문자), 화기엄금·화기주의(적색 바탕/백색 문자)입니다."
+                },
+                {
+                    q: "제조소등의 품명·지정수량 배수 게시판에서 ①지정수량 200L인 휘발유 1,000L와 ②지정수량 1,000L인 경유 2,000L를 저장할 때 게시판 표기 '지정수량의 배수'는?",
+                    ans: "7배 (1000/200 + 2000/1000 = 5 + 2 = 7배로 기재한다)",
+                    traps: [
+                        "3배 (전체 저장량 3,000L를 평균 지정수량 1,000L로 나누어 3배로 기재한다)",
+                        "5배 (주 위험물인 휘발유의 배수만 대표로 기재하고 경유는 생략한다)"
+                    ],
+                    note: "게시판에는 유별·품명·저장최대수량·지정수량의 배수(각 품명 배수의 합계 = 7배)·안전관리자 성명/직명을 기재해야 합니다."
+                }
+            ];
+            const c = cases[randInt(0, cases.length - 1)];
+            const opts = shuffleArray([{ text: c.ans, ok: true }, ...c.traps.map(t => ({ text: t, ok: false }))]);
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-amber-500/20 text-amber-300 text-xs font-black px-3 py-1 rounded-full">🪧 실기 작업형 단골: 위험물 표지·게시판 판독</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">${c.q}</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolvePlacard(${o.ok}, '${c.note.replace(/'/g, "\\'")}')" class="btn-game w-full bg-slate-800 hover:bg-amber-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolvePlacard = (ok, note) => {
+                if (ok) succeedInspection('na2o2', "위험물 표지·게시판 실기 검증", 56000, 30, 50, note);
+                else failInspection(`표지판·게시판 법정 규격 오인으로 소방서 정기점검 지적을 받았습니다! (${note})`, 13, 9);
+            };
+        }
+
+        function scenarioTankLorryPractical() {
+            const opts = shuffleArray([
+                { text: "🚛 탱크 용량은 30,000L 이하로 하고, 내부에는 4,000L 이하마다 두께 3.2mm 이상 강철판 칸막이를 설치하며 각 칸마다 맨홀·안전장치·방파판을 둔다", ok: true },
+                { text: "🚛 탱크 용량은 50,000L 이하이며, 칸막이는 10,000L 이하마다 설치하고 상부 맨홀 높이는 측면틀보다 50mm 이상 높게 돌출시킨다", ok: false },
+                { text: "🚛 알킬알루미늄 등 제3류 위험물 이동탱크저장소도 일반 제4류와 동일하게 30,000L 용량 및 상부 개방형 맨홀을 사용한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-orange-500/20 text-orange-300 text-xs font-black px-3 py-1 rounded-full">🚛 실기·실무 핵심: 이동탱크저장소(탱크로리) 검사</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">신규 도입된 제4류 위험물 탱크로리(이동탱크저장소)의 완공검사 전 자체 기술검토를 진행 중입니다. 법정 기준에 부합하는 설명은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveLorry(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-orange-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveLorry = (ok) => {
+                if (ok) succeedInspection('gasoline', "이동탱크저장소 구조 기준 감리", 64000, 34, 55, "이동탱크저장소: 용량 30,000L 이하, 4,000L 이하마다 3.2mm 이상 칸막이, 2,000L 이상 칸에는 방파판 설치, 측면틀은 부속장치보다 50mm 이상 높게 돌출해야 합니다.");
+                else failInspection("이동탱크저장소 용량·칸막이·측면틀 기준 오판으로 완공검사 불합격 판정을 받았습니다!", 14, 10);
+            };
+        }
+
+        function scenarioClearanceAndRulesPractical() {
+            const opts = shuffleArray([
+                { text: "📋 제조소·일반취급소(지정수량 10배 이상), 옥외저장소(100배 이상), 옥내저장소(150배 이상), 옥외탱크저장소(200배 이상)는 예방규정을 정해 시·도지사에게 제출해야 한다", ok: true },
+                { text: "📋 지정수량 5배 이상을 취급하는 모든 주유취급소와 이동탱크저장소는 반드시 자체소방대를 조직하고 화학소방자동차를 배치해야 한다", ok: false },
+                { text: "📋 옥내저장소의 보유공지는 지정수량 10배 이하일 때 3m이며, 10배 초과 시에도 3m를 유지하면 적법하다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-emerald-500/20 text-emerald-300 text-xs font-black px-3 py-1 rounded-full">📋 실무 행정감리: 예방규정·자체소방대·보유공지</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">사업장 확장 증설에 따른 위험물안전관리법상 안전관리 행정의무(예방규정·자체소방대·보유공지) 검토 결과로 옳은 것은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveRules(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-emerald-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveRules = (ok) => {
+                if (ok) succeedInspection('hno3', "위험물 행정감리 기준 검토", 66000, 35, 56, "예방규정(제조소·일반취급소 10배, 옥외 100배, 옥내 150배, 옥외탱크 200배, 암반·이송취급소 전부), 자체소방대는 지정수량 3,000배 이상 제4류 제조소·일반취급소 대상입니다.");
+                else failInspection("예방규정 및 자체소방대 법적 대상 기준 오판으로 행정처분 위기를 초래했습니다!", 15, 10);
+            };
+        }
+
+        function scenarioExtinguishingPractical() {
+            const opts = shuffleArray([
+                { text: "🧯 제1종(옥내·옥외소화전), 제2종(스프링클러), 제3종(물분무·포·불활성가스·분말소화설비), 제4종(대형소화기), 제5종(소형소화기·건조사·팽창질석)으로 구분한다", ok: true },
+                { text: "🧯 제1종(스프링클러), 제2종(옥내소화전), 제3종(대형소화기), 제4종(물분무·포소화설비), 제5종(건조사·수조)으로 구분한다", ok: false },
+                { text: "🧯 전기설비가 설치된 위험물 제조소에는 제5종 소화설비로 봉상 주수 소형소화기와 산·알칼리 소화기를 의무 배치한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-red-500/20 text-red-300 text-xs font-black px-3 py-1 rounded-full">🧯 실기 단골: 위험물 소화설비 제1~5종 분류</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">위험물안전관리법 시행규칙 별표 17에 따른 소화설비의 법정 분류(제1종 ~ 제5종)로 정확한 것은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveExt(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-red-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveExt = (ok) => {
+                if (ok) succeedInspection('alkyl_al', "소화설비 제1~5종 법정 분류 감리", 60000, 32, 52, "소화설비 구분: 1종(옥내·옥외소화전), 2종(스프링클러), 3종(물분무등 소화설비: 물분무·포·불활성가스·할로겐화합물·분말), 4종(대형소화기), 5종(소형소화기·건조사·팽창질석·수조)입니다.");
+                else failInspection("소화설비 종별 구분 오판으로 소방시설 완비증명 검토에 오류가 발생했습니다!", 14, 10);
+            };
+        }
+
+
+        function scenarioSpillResponse() {
+            const opts = shuffleArray([
+                { text: "🛢️ 즉시 흡착포·건조사로 확산을 막고 우수관로(하수구)를 차단한 뒤, 오염 토양·폐기물을 지정 폐기물로 수거한다", ok: true },
+                { text: "🚿 유출된 기름을 물호스로 씻어내어 우수관로로 흘려보낸 뒤 자연 증발을 기다린다", ok: false },
+                { text: "⏳ 유출량이 적으면 그대로 두고 다음 정기점검 때까지 증발 여부를 관찰한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-orange-500/20 text-orange-300 text-xs font-black px-3 py-1 rounded-full">🛢️ [제4류 위험물] 드럼통 전도·내용물 유출</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">지게차 작업 중 <b>휘발유 드럼통이 전도되어 바닥에 기름이 확산</b>되고 있습니다! 우수관로(하수구)가 바로 옆에 있습니다. 초기대응으로 옳은 것은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveSpill(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-orange-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveSpill = (ok) => {
+                if (ok) succeedInspection('gasoline', "드럼통 전도·유출 초기대응", 58000, 30, 50, "제4류 위험물 유출 시에는 흡착·차단·회수가 원칙이며, 물로 씻어 하수구로 배출하는 것은 수질오염 및 화재 확산을 유발합니다.");
+                else failInspection("유출 기름을 하수구로 배출하거나 방치해 수질오염과 2차 화재 위험을 키웠습니다!", 14, 10); // [밸런스] P5 절반 적용
+            };
+        }
+
+        function scenarioVentilationFailure() {
+            const opts = shuffleArray([
+                { text: "🛑 작업을 즉시 중지하고 자연환기·예비 배출설비를 가동한 뒤 가연성 가스농도를 측정해 안전 확인 후 재개한다", ok: true },
+                { text: "😷 환기가 안 돼도 방독마스크만 착용하면 작업을 계속할 수 있으므로 생산 일정을 유지한다", ok: false },
+                { text: "🪟 창문 1개만 열고 가스농도 측정은 생략한 채 작업을 재개한다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-teal-500/20 text-teal-300 text-xs font-black px-3 py-1 rounded-full">🌬️ [제조소] 배출설비(환기) 고장 경보</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">제4류 위험물 취급 제조소의 <b>국소배기장치가 고장나 가연성 증기가 체류</b>하고 있다는 경보가 울렸습니다. 현장 조치로 옳은 것은?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveVent(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-teal-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveVent = (ok) => {
+                if (ok) succeedInspection('gasoline', "환기설비 고장 대응", 56000, 30, 49, "가연성 증기 체류 우려가 있는 제조소에는 배출설비가 필수이며, 고장 시 작업 중지 후 가스농도 측정·안전 확인이 우선입니다.");
+                else failInspection("환기 고장에도 작업을 강행해 가연성 증기 체류·폭발 위험이 급증했습니다!", 14, 10); // [밸런스] P5 절반 적용
+            };
+        }
+
+        function scenarioHotWork() {
+            const opts = shuffleArray([
+                { text: "📋 작업허가서를 발행하고 가연성 가스농도 LEL 0%를 확인한 뒤 불티 비산 방지포·감시인을 배치한다", ok: true },
+                { text: "🔥 LEL 10% 이하이면 화기작업을 승인하고 감시인은 작업 종료 후 배치한다", ok: false },
+                { text: "📝 작업허가서 없이 반장 구두 승인으로 용접을 시작하고 소화기는 작업장 입구에 1대만 둔다", ok: false }
+            ]);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-rose-500/20 text-rose-300 text-xs font-black px-3 py-1 rounded-full">🔥 [화기작업] 옥외탱크 상부 용접 작업</span>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">옥외탱크 상부에서 <b>용접(화기작업)</b>을 하려 합니다. 외주업체 작업반장이 "가스농도는 어제 쟀으니 바로 시작하자"고 합니다. 올바른 조치는?</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveHotWork(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-rose-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+            window.resolveHotWork = (ok) => {
+                if (ok) succeedInspection('alkyl_al', "화기작업 안전관리", 60000, 31, 50, "화기작업 전에는 가연성 가스농도를 측정해 LEL 0%를 확인하고, 작업허가서 발행·불티 비산 방지·감시인 배치가 필수입니다.");
+                else failInspection("가스농도 미측정·무허가 화기작업으로 탱크 상부 화재 위험이 급증했습니다!", 15, 11); // [밸런스] P5 절반 적용
+            };
+        }
+
+        // ==========================================
+        // 4. 제1류~제6류 위험물 도감
+        // ==========================================
+        function openHazmatDex() {
+            const count = Object.keys(state.dex).length;
+            const totalChecks = Object.values(state.dex).reduce((a, b) => a + b, 0);
+
+            const milestoneHtml = DEX_MILESTONES.map(m => {
+                const claimed = state.claimedMilestones.includes(m.count);
+                const ready = count >= m.count && !claimed;
+                return `
+                    <div class="bg-slate-950 border ${ready ? 'border-amber-400' : 'border-slate-800'} p-2.5 rounded-xl flex justify-between items-center text-xs">
+                        <div>
+                            <div class="font-black ${ready ? 'text-amber-300' : 'text-slate-200'}">🏆 ${m.title} (${count}/${m.count}종)</div>
+                            <div class="text-[11px] text-slate-400">${m.desc} → +${m.rewardMoney.toLocaleString()}원 / 신뢰도 +${m.rewardTrust}</div>
+                        </div>
+                        ${claimed
+                            ? `<span class="text-[11px] font-bold text-slate-500 px-2 py-1">수령완료</span>`
+                            : `<button onclick="claimDexMilestone(${m.count})" ${!ready ? 'disabled' : ''} class="btn-game bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-2.5 py-1.5 rounded-lg text-[11px]">${ready ? '보상받기' : '미달성'}</button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+
+            const cardsHtml = HAZMAT_MASTER.map(h => {
+                const cnt = state.dex[h.id] || 0;
+                const unlocked = cnt > 0;
+                return `
+                    <div class="bg-slate-950 border ${unlocked ? 'border-purple-500/40' : 'border-slate-800/80 opacity-75'} p-2.5 rounded-xl text-left space-y-1">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-lg">${unlocked ? h.icon : '❓'}</span>
+                                <span class="text-xs font-black ${unlocked ? 'text-white' : 'text-slate-400'}">${unlocked ? `[${h.cls}] ${h.name}` : `[${h.cls}] 미점검 물질`}</span>
+                            </div>
+                            <span class="text-[10px] font-black text-amber-300">${unlocked ? `${h.qty} · ${cnt}회 점검` : h.qty}</span>
+                        </div>
+                        <div class="text-[11px] text-sky-200/90">🔬 <b>성상·저장:</b> ${h.prop}</div>
+                        <div class="text-[10px] text-emerald-300/90">🧯 <b>적응 소화:</b> ${h.fire}</div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-lg space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="bg-purple-500/20 text-purple-300 text-xs font-black px-3 py-1 rounded-full">🧪 제1~6류 위험물 도감 (${count}/${HAZMAT_MASTER.length}종 · 누적 ${totalChecks}회)</span>
+                        <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
+                    </div>
+                    <div class="space-y-1.5">${milestoneHtml}</div>
+                    <div class="max-h-60 overflow-y-auto custom-scroll space-y-2 pr-1">${cardsHtml}</div>
+                </div>
+            `;
+
+            window.claimDexMilestone = (targetCount) => {
+                const m = DEX_MILESTONES.find(x => x.count === targetCount);
+                if (!m || state.claimedMilestones.includes(targetCount)) return;
+                if (Object.keys(state.dex).length < targetCount) return;
+                state.claimedMilestones.push(targetCount);
+                state.money += m.rewardMoney;
+                state.trust += m.rewardTrust;
+                const exp = gainExp(120);
+                addLog(`🏆 <b>[물질도감 달성 보상!]</b> '${m.title}' (+${m.rewardMoney.toLocaleString()}원, 신뢰도 +${m.rewardTrust}, EXP +${exp})`, "text-amber-300 font-bold");
+                updateHUD();
+                openHazmatDex();
+            };
+        }
+
+        // ==========================================
+        // 5. 계측장비 & 예방안전 설비 투자
+        // ==========================================
+        function openGearModal() {
+            const detCosts = [0, 120000, 350000, 900000];
+            const stamCosts = [0, 100000, 280000, 700000];
+            const detLv = state.upgrades.detector;
+            const stamLv = state.upgrades.stamina;
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="bg-indigo-500/20 text-indigo-300 text-xs font-black px-3 py-1 rounded-full">🧯 계측장비 & 예방안전 설비</span>
+                        <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
+                    </div>
+
+                    <button onclick="buyGear('detector', ${detCosts[detLv] || 0})" ${detLv >= 4 || state.money < detCosts[detLv] ? 'disabled' : ''} class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 p-3 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-white">📟 복합가스측정기·열화상카메라 (현재 Lv.${detLv}/4)</div>
+                            <div class="text-[11px] text-slate-400">점검 수당·안전 신뢰도 획득량 +22% 영구 증가</div>
+                        </div>
+                        <span class="text-xs font-black text-amber-300">${detLv >= 4 ? 'MAX' : `${detCosts[detLv].toLocaleString()}원`}</span>
+                    </button>
+
+                    <button onclick="buyGear('stamina', ${stamCosts[stamLv] || 0})" ${stamLv >= 4 || state.money < stamCosts[stamLv] ? 'disabled' : ''} class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 p-3 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-white">🦺 초경량 방화복 & 양압식 공기호흡기 (현재 Lv.${stamLv}/4)</div>
+                            <div class="text-[11px] text-slate-400">최대 체력 +20 영구 증가 및 즉시 회복</div>
+                        </div>
+                        <span class="text-xs font-black text-amber-300">${stamLv >= 4 ? 'MAX' : `${stamCosts[stamLv].toLocaleString()}원`}</span>
+                    </button>
+
+                    <div class="border-t border-slate-800 pt-2 text-[11px] font-bold text-indigo-300">🛡️ 현장 공정위험도 저감 & 안전진단 프로젝트</div>
+
+                    <button onclick="doSafetyAction('purging')" ${state.money < 150000 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-emerald-300">🌬️ 전 공정 질소 치환(불활성화) & 정전기 본딩 정비 (150,000원)</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20</div>
+                        </div>
+                        <span class="text-xs font-black text-emerald-400">실행</span>
+                    </button>
+
+                    <button onclick="doSafetyAction('foam')" ${state.money < 350000 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-amber-300">🚒 고정식 포소화설비·물분무헤드 노후 배관 전면 교체 (350,000원)</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30, EXP +40</div>
+                        </div>
+                        <span class="text-xs font-black text-amber-400">실행</span>
+                    </button>
+                </div>
+            `;
+
+            window.buyGear = (type, cost) => {
+                if (state.money < cost) return;
+                state.money -= cost;
+                state.upgrades[type]++;
+                if (type === 'stamina') {
+                    state.maxStamina += 20;
+                    state.stamina = state.maxStamina;
+                }
+                addLog(`🛠️ <b>[장비 업그레이드!]</b> ${type === 'detector' ? '복합가스·열화상 계측기' : '방화·호흡 보호구'} Lv.${state.upgrades[type]} 도입!`, "text-indigo-300 font-bold");
+                updateHUD();
+                openGearModal();
+            };
+
+            window.doSafetyAction = (kind) => {
+                if (state.safetyToday >= 2) { addLog(`🛡️ <b>[안전설비 정비 한도]</b> 오늘 안전설비 정비는 2회까지만 가능합니다. (내일 초기화)`, "text-slate-400"); return; } // [밸런스] 추가: 2회/일 제한
+                if (kind === 'purging' && state.money >= 150000) {
+                    state.money -= 150000;
+                    state.riskGauge = Math.max(0, state.riskGauge - 25);
+                    state.trust += 20; // [밸런스] 전 +60 → 후 +20
+                    state.safetyToday++;
+                    addLog(`🌬️ <b>[불활성화 및 본딩 정비!]</b> 공정위험도 -25% 감소, 안전 신뢰도 +20!`, "text-emerald-300 font-bold");
+                } else if (kind === 'foam' && state.money >= 350000) {
+                    state.money -= 350000;
+                    state.riskGauge = Math.max(0, state.riskGauge - 45);
+                    state.trust += 30; // [밸런스] 전 +160 → 후 +30
+                    const exp = gainExp(40); // [밸런스] 전 90 → 후 40
+                    state.safetyToday++;
+                    addLog(`🚒 <b>[소화설비 전면 교체!]</b> 공정위험도 -45% 대폭 하락, 신뢰도 +30, EXP +${exp}!`, "text-amber-300 font-bold");
+                }
+                updateHUD();
+                renderIdleScreen();
+            };
+        }
+
+        // ==========================================
+        // 6. 국가기술자격 2단계 시험(필기 3문항 ➔ 실기 3문항, 총 6문항 중 5문항 이상 합격!)
+        // ==========================================
+        const EXAM_BANKS = {
+            1: {
+                written: [
+                    {
+                        q: "[위험물기능사 필기] 제1류 위험물 중 '아염소산염류'의 지정수량과 대표 물질로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "아염소산나트륨(NaClO₂) 등 아염소산염류는 지정수량 50kg이다", ok: true },
+                            { text: "아염소산나트륨(NaClO₂) 등 아염소산염류는 지정수량 300kg이다 (질산염류와 동일 기준)", ok: false },
+                            { text: "아염소산나트륨(NaClO₂) 등 아염소산염류는 지정수량 1,000kg이다 (과망간산염류와 동일 기준)", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 필기] 제4류 위험물 중 '제3석유류(비수용성)'의 인화점 범위와 대표 물질·지정수량으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "인화점 70℃ 이상 200℃ 미만이며 중유·클레오소트유가 대표적이고 지정수량은 2,000L이다", ok: true },
+                            { text: "인화점 21℃ 이상 70℃ 미만이며 등유·경유가 대표적이고 지정수량은 1,000L이다", ok: false },
+                            { text: "인화점 200℃ 이상 250℃ 미만이며 기어유·실린더유가 대표적이고 지정수량은 6,000L이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 필기] 제1류 위험물(산화성 고체)과 제6류 위험물(산화성 액체)의 공통적인 성상으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "자체는 불연성 물질이나 분자 내 산소를 함유하여 다른 가연물의 연소를 돕는 강산화제이다", ok: true },
+                            { text: "인화점이 상온(20℃) 이하로 낮아 점화원 없이도 공기 중에서 자연발화하는 물질이다", ok: false },
+                            { text: "물과 접촉하면 발열하면서 가연성 가스를 발생하므로 물속에 저장해야 하는 물질이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 필기] 위험물안전관리법상 제4류 위험물 중 '제2석유류(비수용성 액체)'에 해당하는 물질과 지정수량은?",
+                        opts: shuffleArray([
+                            { text: "등유 및 경유가 대표적이며 지정수량은 1,000L이다 (수용성 액체는 2,000L)", ok: true },
+                            { text: "휘발유 및 벤젠이 대표적이며 지정수량은 200L이다 (수용성 액체는 400L)", ok: false },
+                            { text: "중유 및 클레오소트유가 대표적이며 지정수량은 2,000L이다 (수용성 액체는 4,000L)", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 필기] 제4류 위험물의 품명별 지정수량 연결이 모두 옳게 짝지어진 것은?",
+                        opts: shuffleArray([
+                            { text: "특수인화물 50L - 제1석유류(비수용성) 200L - 알코올류 400L - 제3석유류(비수용성) 2,000L - 동식물유류 10,000L", ok: true },
+                            { text: "특수인화물 100L - 제1석유류(비수용성) 200L - 알코올류 200L - 제3석유류(비수용성) 1,000L - 동식물유류 6,000L", ok: false },
+                            { text: "특수인화물 50L - 제1석유류(비수용성) 400L - 알코올류 400L - 제4석유류 4,000L - 동식물유류 10,000L", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 필기] 제3류 위험물(자연발화성 및 금수성 물질) 중 지정수량이 10kg이 아닌 물질은?",
+                        opts: shuffleArray([
+                            { text: "탄화칼슘(카바이드) 및 인화칼슘은 지정수량이 300kg이며, 칼륨·나트륨·알킬알루미늄·알킬리튬은 10kg이다", ok: true },
+                            { text: "칼륨과 나트륨은 지정수량이 50kg이며, 탄화칼슘과 생석회는 지정수량이 10kg이다", ok: false },
+                            { text: "알킬알루미늄은 지정수량이 20kg이며, 황린은 제3류 지정수량 10kg 대상이다", ok: false }
+                        ])
+                    }
+                ],
+                practical: [
+                    {
+                        q: "[위험물기능사 실기] 제1류 위험물 '과산화나트륨(Na₂O₂)' 화재 시 올바른 소화 방법은?",
+                        opts: shuffleArray([
+                            { text: "물·포소화기 사용은 엄금하고 마른모래·팽창질석으로 질식소화한다", ok: true },
+                            { text: "다량의 물로 냉각소화하되 포소화약제는 함께 사용하지 않는다", ok: false },
+                            { text: "이산화탄소(CO₂) 소화기를 분사해 산소를 차단하고 냉각 효과를 유도한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 실기] 위험물을 운반하는 차량에 부착하는 '위험물' 표지의 규격과 표시 방법으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "가로 0.3m 이상, 세로 0.3m 이상의 흑색 바탕에 황색 반사도료로 '위험물' 문자를 표시해 전·후면에 부착한다", ok: true },
+                            { text: "가로 0.6m 이상, 세로 0.3m 이상의 백색 바탕에 적색 문자로 '위험물 적재차량'을 표시해 후면에만 부착한다", ok: false },
+                            { text: "흑색 바탕에 황색 반사도료로 '위험물' 문자를 표시하되 지정수량 10배 이상 운반 시에만 부착 의무가 있다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 실기] 제4류 제1석유류(휘발유 등) 화재 시 봉상(직사) 주수소화가 부적합한 주된 이유는?",
+                        opts: shuffleArray([
+                            { text: "기름이 물보다 가벼워(비중 1 미만) 수면에 떠서 연소 면적이 확대되고 유류가 비산하기 때문이다", ok: true },
+                            { text: "휘발유가 물과 격렬하게 화학반응을 일으켜 폭발성 수소가스를 다량 발생시키기 때문이다", ok: false },
+                            { text: "휘발유 증기가 물보다 무거워 수면 아래로 가라앉아 물속에서 2차 연소가 일어나기 때문이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 실기] 위험물 제조소등에 설치하는 '주의사항 게시판' 중 금수성 물질의 바탕색과 문자색 기준은?",
+                        opts: shuffleArray([
+                            { text: "청색 바탕에 백색 문자로 '물기엄금'을 표시한다 (화기엄금·화기주의는 적색 바탕에 백색 문자)", ok: true },
+                            { text: "황색 바탕에 흑색 문자로 '물기엄금'을 표시하고 인화성 액체는 백색 바탕에 적색 문자를 쓴다", ok: false },
+                            { text: "물기엄금은 황색 바탕에 흑색 문자, 화기엄금은 적색 바탕에 백색 문자로 표시한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 실기] 탄화칼슘(CaC₂, 카바이드)이 물과 반응할 때 발생하는 가연성 가스와 지정수량은?",
+                        opts: shuffleArray([
+                            { text: "아세틸렌(C₂H₂) 가스가 발생하며 지정수량은 300kg이다 (인화칼슘은 포스핀 PH₃ 발생, 지정수량 300kg)", ok: true },
+                            { text: "수소(H₂) 가스가 발생하며 지정수량은 10kg이다 (칼륨·나트륨과 동일한 금수성 10kg 기준을 적용한다)", ok: false },
+                            { text: "아세틸렌(C₂H₂) 가스가 발생하며 지정수량은 50kg이다 (제1류 무기과산화물과 동일한 50kg 기준을 적용한다)", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능사 실기] 제4류 위험물 중 '제4석유류'의 인화점 정의와 대표 품명 및 지정수량은?",
+                        opts: shuffleArray([
+                            { text: "1기압에서 인화점이 200℃ 이상 250℃ 미만인 것으로 기어유·실린더유가 대표적이며 지정수량은 6,000L이다", ok: true },
+                            { text: "1기압에서 인화점이 70℃ 이상 200℃ 미만인 것으로 중유·클레오소트유가 대표적이며 지정수량은 2,000L이다", ok: false },
+                            { text: "1기압에서 인화점이 250℃ 이상인 것으로 윤활유·기계유 전체를 말하며 지정수량은 10,000L이다", ok: false }
+                        ])
+                    }
+                ]
+            },
+            2: {
+                written: [
+                    {
+                        q: "[위험물산업기사 필기] 제6류 위험물(산화성 액체)의 공통 성상으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "자체는 불연성이지만 강한 산화제로 가연물과 접촉하면 연소를 촉진하고 유독성 기체를 발생시킬 수 있다", ok: true },
+                            { text: "인화점이 -20℃ 이하로 낮아 상온에서도 쉽게 증발하며 공기 중에서 자연발화하는 인화성 액체이다", ok: false },
+                            { text: "물과 격렬하게 반응해 수소·아세틸렌 등 가연성 가스를 발생시키는 금수성 액체이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 필기] 제조소등의 '보유공지' 너비 기준으로 옳은 것은? (제조소·일반취급소 기준)",
+                        opts: shuffleArray([
+                            { text: "지정수량 10배 이하일 때는 3m 이상, 10배를 초과할 때는 5m 이상 확보해야 한다", ok: true },
+                            { text: "지정수량 10배 이하일 때는 5m 이상, 10배를 초과할 때는 10m 이상 확보해야 한다", ok: false },
+                            { text: "지정수량 배수와 관계없이 모든 제조소·일반취급소는 10m 이상 확보해야 하며, 내화구조인 경우 5m로 완화된다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 필기] 주유취급소 고정주유설비의 호스 길이 및 도로경계선 이격거리 법정 기준은?",
+                        opts: shuffleArray([
+                            { text: "주유호스 길이는 5m 이하(현수식은 지표면 위 0.5m 이상), 고정주유설비 중심선으로부터 도로경계선까지 4m 이상 이격한다", ok: true },
+                            { text: "주유호스 길이는 10m 이하이며 도로경계선으로부터 1m 이상만 이격하면 고정주유설비 설치가 가능하다", ok: false },
+                            { text: "주유호스 길이는 5m 이하이나 현수식은 지표면 위 1.0m 이상이어야 하며, 도로경계선 이격거리는 2m 이상이면 적법하다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 필기] 위험물안전관리법상 '위험물안전관리자'를 해임하거나 퇴직한 때 며칠 이내에 재선임해야 하는가?",
+                        opts: shuffleArray([
+                            { text: "해임 또는 퇴직한 날부터 30일 이내에 다시 선임하여야 하며, 선임한 날부터 14일 이내에 소방본부장·소방서장에게 신고한다", ok: true },
+                            { text: "해임 또는 퇴직한 날부터 7일 이내에 재선임하여야 하며, 선임 후 60일 이내에 시·도지사에게 보고한다", ok: false },
+                            { text: "해임 또는 퇴직한 날부터 14일 이내에 재선임하여야 하며, 선임 후 30일 이내에 소방본부장·소방서장에게 신고한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 필기] 지하탱크저장소의 탱크전용실 벽·바닥 및 탱크 외면과 탱크전용실 안쪽 사이의 법정 거리는?",
+                        opts: shuffleArray([
+                            { text: "탱크와 탱크전용실 안쪽 사이에는 0.1m 이상의 간격을 유지하고 마른모래 또는 마른자갈분을 채워야 한다", ok: true },
+                            { text: "탱크와 탱크전용실 안쪽 사이에는 1.0m 이상의 빈 공간을 유지하고 환기팬을 상시 가동해야 한다", ok: false },
+                            { text: "탱크와 탱크전용실 안쪽 사이에는 0.3m 이상의 간격을 유지하고 마른모래 또는 마른자갈분을 채워야 한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 필기] 제1류 위험물(산화성 고체)의 지정수량 50kg / 300kg / 1,000kg 분류가 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "50kg: 염소산염류·과염소산염류·무기과산화물 / 300kg: 브롬산염류·질산염류·요오드산염류 / 1,000kg: 과망간산염류·중크롬산염류", ok: true },
+                            { text: "50kg: 질산염류·아염소산염류 / 300kg: 과망간산염류·무기과산화물 / 1,000kg: 염소산염류·브롬산염류", ok: false },
+                            { text: "50kg: 무기과산화물 단독 / 300kg: 염소산염류·질산염류 / 1,000kg: 과염소산염류·중크롬산염류", ok: false }
+                        ])
+                    }
+                ],
+                practical: [
+                    {
+                        q: "[위험물산업기사 실기] 제4류 특수인화물 '이황화탄소(CS₂)' 화재 시 올바른 소화 방법은?",
+                        opts: shuffleArray([
+                            { text: "무상주수(분무상 주수)·포·이산화탄소·분말소화약제를 사용하며, 봉상주수는 금지한다", ok: true },
+                            { text: "마른모래·팽창질석으로만 질식소화하고 물·포·이산화탄소 사용은 모두 금지한다", ok: false },
+                            { text: "봉상주수(직사주수)로 화염을 직접 타격해 냉각소화하고 포소화약제를 보조로 사용한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 실기] 옥내저장소에 과염소산칼륨 250kg(지정수량 50kg)과 질산 900kg(지정수량 300kg)을 함께 저장할 때 혼재 가능 여부와 근거는?",
+                        opts: shuffleArray([
+                            { text: "가능하다. 제1류와 제6류는 예외적 혼재 허용 조합이며 지정수량 배수 합계가 5 + 3 = 8배로 10배 이하이다", ok: true },
+                            { text: "불가능하다. 제1류와 제6류는 예외적 혼재 허용 조합이나 지정수량 배수 합계가 10배를 초과했기 때문이다", ok: false },
+                            { text: "가능하다. 제1류와 제6류는 모두 산화성 물질이므로 지정수량 배수 합계가 20배 이하이면 혼재가 허용된다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 실기] 할로겐화합물 소화약제 'Halon 1301'의 화학식과 소화작용 및 규제 사유로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "화학식은 CF₃Br(브로모트리플루오로메탄)이며 부촉매(억제)소화 효과가 뛰어나나 오존층 파괴로 사용이 규제된다", ok: true },
+                            { text: "화학식은 CF₂ClBr이며 주로 냉각소화 작용을 하고 오존층파괴지수가 0인 친환경 약제이다", ok: false },
+                            { text: "화학식은 CF₃Br(브로모트리플루오로메탄)이며 질식소화 효과가 뛰어나나 지구온난화지수 때문에 사용이 규제된다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 실기] 옥내저장소 처마높이(지반면에서 처마까지 높이)의 법정 일반 기준은?",
+                        opts: shuffleArray([
+                            { text: "단층건물로서 지반면에서 처마까지의 높이가 6m 미만이어야 한다 (일부 불연재료·제2/4류 특례 시 20m 이하)", ok: true },
+                            { text: "단층건물로서 지반면에서 처마까지의 높이가 6m 이하이어야 한다 (불연재료 특례 시 10m 이하)", ok: false },
+                            { text: "지반면에서 처마까지의 높이가 6m 미만이어야 하며, 제2류·제4류 위험물만 취급하는 경우 12m 이하까지 허용된다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 실기] 제4류 위험물 중 '동식물유류(지정수량 10,000L)'의 정의와 건성유(아마인유·동유 등)의 자연발화 메커니즘은?",
+                        opts: shuffleArray([
+                            { text: "1기압에서 인화점이 250℃ 미만인 동식물유를 말하며, 건성유는 요오드가가 높아 공기 중 산소와 결합해 산화열 축적으로 자연발화한다", ok: true },
+                            { text: "1기압에서 인화점이 250℃ 미만인 동식물유를 말하며, 불건성유는 요오드가가 낮아 공기 중 산화열 축적으로 자연발화한다", ok: false },
+                            { text: "1기압에서 인화점이 200℃ 이상 250℃ 미만인 동식물유를 말하며, 건성유는 요오드가가 낮아 자연발화가 어렵다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물산업기사 실기] 제조소의 배출설비(국소배기장치 및 전체환기장치) 설치 기준 및 배출능력 기준은?",
+                        opts: shuffleArray([
+                            { text: "가연성 증기가 체류할 우려가 있는 건축물에는 바닥면에서 배출하도록 설치하고, 배출능력은 1시간당 배출장소 용적의 20배 이상이어야 한다", ok: true },
+                            { text: "배출구는 천장면으로부터 0.5m 이내 상부에 설치하며 배출능력은 1시간당 용적의 5배 이상이면 적법하다", ok: false },
+                            { text: "가연성 증기가 체류할 우려가 있는 건축물에는 천장면에서 배출하도록 설치하고, 배출능력은 1시간당 배출장소 용적의 10배 이상이어야 한다", ok: false }
+                        ])
+                    }
+                ]
+            },
+            3: {
+                written: [
+                    {
+                        q: "[위험물기능장 필기] 위험물안전관리법상 '예방규정'을 정해야 하는 제조소등이 아닌 것은?",
+                        opts: shuffleArray([
+                            { text: "지정수량 5배의 위험물을 저장하는 옥내저장소", ok: true },
+                            { text: "지정수량 10배의 위험물을 취급하는 제조소", ok: false },
+                            { text: "지정수량 200배의 옥외탱크저장소", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 필기] 제5류 위험물 중 지정수량이 200kg인 품명으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "니트로화합물·아조화합물·디아조화합물·히드록실아민 및 히드록실아민염류", ok: true },
+                            { text: "유기과산화물·질산에스테르류 (지정수량 200kg)", ok: false },
+                            { text: "니트로화합물은 10kg, 아조화합물은 1,000kg으로 품명별 지정수량이 다르다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 필기] 위험물안전관리법상 '자체소방대'를 반드시 설치해야 하는 사업소 기준은?",
+                        opts: shuffleArray([
+                            { text: "지정수량 3,000배 이상의 제4류 위험물을 취급하는 제조소 또는 일반취급소(일부 보일러 등 제외)", ok: true },
+                            { text: "지정수량 500배 이상의 모든 제1류~제6류 위험물 옥내저장소 및 주유취급소 전체", ok: false },
+                            { text: "지정수량 3,000배 이상의 제4류 위험물을 취급하는 옥외탱크저장소 및 옥내저장소(일부 보일러 등 제외)", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 필기] 예방규정을 정하여야 하는 제조소등의 지정수량 배수 기준(제조소·일반취급소 / 옥외탱크저장소)은?",
+                        opts: shuffleArray([
+                            { text: "제조소 및 일반취급소는 지정수량 10배 이상, 옥외저장소는 100배 이상, 옥내저장소는 150배 이상, 옥외탱크저장소는 200배 이상이다", ok: true },
+                            { text: "제조소·옥내저장소·옥외탱크저장소 구분 없이 지정수량 50배 이상이면 모두 예방규정 제출 대상이다", ok: false },
+                            { text: "암반탱크저장소와 이송취급소는 지정수량 500배 이상일 때만 예방규정을 작성해 시·도지사 인가를 받는다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 필기] 위험물안전관리법상 '정기점검' 대상 제조소등과 '정기검사(한국소방산업기술원 등)' 대상 기준은?",
+                        opts: shuffleArray([
+                            { text: "예방규정 제출 대상 제조소등 및 지하탱크·이동탱크저장소는 연 1회 이상 정기점검을 실시하고, 50만 L 이상 옥외탱크저장소 등은 정기검사를 받는다", ok: true },
+                            { text: "예방규정 제출 대상 제조소등 및 지하탱크·이동탱크저장소는 연 2회 이상 정기점검을 실시하고, 100만 L 이상 옥외탱크저장소 등은 정기검사를 받는다", ok: false },
+                            { text: "예방규정 제출 대상 제조소등은 연 1회 이상 정기점검을 실시하고, 점검 결과는 점검일로부터 14일 이내에 소방서장에게 제출한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 필기] 지정수량 3,000배 이상 제4류 위험물 취급 사업소의 자체소방대에 배치해야 하는 화학소방자동차 대수는?",
+                        opts: shuffleArray([
+                            { text: "3,000배 이상 12만 배 미만 1대, 12만 배 이상 24만 배 미만 2대, 24만 배 이상 48만 배 미만 3대, 48만 배 이상 4대이다", ok: true },
+                            { text: "3,000배 이상 1만 배 미만 1대, 1만 배 이상 5만 배 미만 2대, 5만 배 이상은 무조건 5대를 배치해야 한다", ok: false },
+                            { text: "3,000배 이상 12만 배 미만 1대, 12만 배 이상 24만 배 미만 2대, 24만 배 이상 4대이다", ok: false }
+                        ])
+                    }
+                ],
+                practical: [
+                    {
+                        q: "[위험물기능장 실기] 제5류 위험물 '니트로글리세린' 취급 시 주의사항으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "충격·마찰·가열을 엄금하고 화재 초기에는 다량의 물로 냉각소화한다", ok: true },
+                            { text: "질식소화를 위해 포소화약제를 우선 사용하고 마찰·충격에는 비교적 안정하다", ok: false },
+                            { text: "결정화된 니트로글리세린은 가열해 녹인 뒤 소분해 사용하면 안전하다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 실기] 제3류 위험물 '알킬알루미늄' 누출 시 올바른 응급조치는?",
+                        opts: shuffleArray([
+                            { text: "팽창질석·팽창진주암·건조사로 피복해 질식소화하고 물·포소화약제 사용은 절대 금지한다", ok: true },
+                            { text: "다량의 물로 희석한 뒤 하수구로 흘려보내고 환기를 실시한다", ok: false },
+                            { text: "이산화탄소 소화기로 냉각한 뒤 마른 걸레로 닦아내어 일반폐기물로 처리한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 실기] 제4류 위험물 '알코올류'의 법정 정의(탄소수 및 수용성 기준)로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "1분자를 구성하는 탄소원자의 수가 1개부터 3개까지인 포화 1가 알코올(변성알코올 포함, 60wt% 미만 수용액 제외)", ok: true },
+                            { text: "탄소수 1개부터 5개까지의 모든 다가 알코올(에틸렌글리콜·글리세린 포함)과 그 수용액 전체", ok: false },
+                            { text: "메탄올과 에탄올 2종만 해당하며 프로판올(탄소수 3개)은 제2석유류 비수용성 액체로 분류된다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 실기] 수용성 액체 위험물(아세톤·알코올류) 화재에 일반 단백포를 사용하면 소화가 안 되는 이유와 대책은?",
+                        opts: shuffleArray([
+                            { text: "수용성 액체가 포의 수분을 빼앗아 포말을 파괴(소포)하므로 내알코올포(Alcohol Resistant Foam)를 사용해야 한다", ok: true },
+                            { text: "수용성 액체가 포말의 계면활성제를 분해해 포막을 파괴하므로 내알코올포보다 팽창비가 높은 고발포를 사용해야 한다", ok: false },
+                            { text: "수용성 액체는 물과 임의 비율로 섞이므로 포소화약제보다 봉상주수(직사주수)로 희석소화하는 것이 표준이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 실기] 옥내저장소 및 옥외탱크저장소의 '피뢰설비(피뢰침)' 의무 설치 기준 배수는?",
+                        opts: shuffleArray([
+                            { text: "지정수량 10배 이상의 제조소·옥내저장소·옥외탱크저장소에는 피뢰설비를 설치해야 한다 (단, 제6류 위험물 취급소 등은 제외)", ok: true },
+                            { text: "지정수량 10배 이상의 제조소·옥내저장소·옥외탱크저장소에는 피뢰설비를 설치해야 한다 (단, 제1류 위험물 취급소 등은 제외)", ok: false },
+                            { text: "지정수량 10배 이상의 제조소·옥내저장소·옥외탱크저장소에는 피뢰설비를 설치해야 한다 (단, 지하탱크저장소 및 이동탱크저장소는 제외)", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[위험물기능장 실기] 옥외저장탱크 지반 및 기초의 충수시험(수압시험)과 특정옥외저장탱크의 용량 기준은?",
+                        opts: shuffleArray([
+                            { text: "지정수량 이상 옥외탱크는 만수(충수)시험을 실시해야 하며, 저장용량 50만 L 이상은 준특정, 100만 L 이상은 특정옥외저장탱크로 분류된다", ok: true },
+                            { text: "저장용량 10만 L 이상이면 특정옥외저장탱크로 분류되어 한국소방산업기술원의 정밀안전진단을 매년 받아야 한다", ok: false },
+                            { text: "지정수량 이상 옥외탱크는 만수(충수)시험을 실시해야 하며, 저장용량 50만 L 이상은 특정, 100만 L 이상은 준특정옥외저장탱크로 분류된다", ok: false }
+                        ])
+                    }
+                ]
+            },
+            4: {
+                written: [
+                    {
+                        q: "[화공안전기술사 1차] HAZOP 가이드워드 'NO/NOT'와 'LESS'의 의미 구분으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "NO/NOT는 의도된 기능이 전혀 수행되지 않음(유량 없음 등), LESS는 설계 의도보다 적은 양을 의미한다", ok: true },
+                            { text: "NO/NOT는 설계 의도보다 적은 양을, LESS는 의도된 기능이 전혀 수행되지 않음을 의미한다", ok: false },
+                            { text: "NO/NOT는 설계 의도와 반대 방향의 흐름을, LESS는 설계 의도보다 많은 양을 의미한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 1차] 방폭전기기기의 온도등급(T1~T6) 구분으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "T1(최고 표면온도 450℃)부터 T6(85℃)까지이며, 등급 숫자가 클수록 허용 표면온도가 낮다", ok: true },
+                            { text: "T6(최고 표면온도 450℃)부터 T1(85℃)까지이며, 등급 숫자가 클수록 허용 표면온도가 높다", ok: false },
+                            { text: "온도등급은 기기의 정격전압으로 정하며, T1~T6 구분은 가연성 가스의 인화점과 무관하다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 1차] 정량적 위험성평가(QRA) 및 공정위험성평가(HAZOP)에서 '가이드워드(Guide Word)' 적용 원칙으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "공정변수(유량·온도·압력)에 가이드워드(NO, MORE, LESS, REVERSE 등)를 결합해 이탈(Deviation) 원인과 결과를 도출한다", ok: true },
+                            { text: "공정변수에 가이드워드를 결합하되, 정상 운전 범위를 벗어난 이탈만 검토하고 시동·정지 단계의 이탈은 검토 대상에서 제외한다", ok: false },
+                            { text: "가이드워드 NO는 유량이 설계값보다 적은 경우를, LESS는 유량이 전혀 없는 경우를 의미하므로 두 용어를 구분해 적용한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 1차] 분진폭발(Dust Explosion) 발생 5요소와 예방대책으로 가장 정확한 설명은?",
+                        opts: shuffleArray([
+                            { text: "가연성 분진·산소·점화원 외에 '분산(부유)'과 '밀폐 공간'이 필요하며, 불활성가스 치환·집진설비·폭발방산구로 방호한다", ok: true },
+                            { text: "가연성 분진·산소·점화원 3요소만으로 폭발이 성립하며, 분산(부유)과 밀폐 공간은 2차 폭발의 강도를 키우는 부수 조건에 불과하다", ok: false },
+                            { text: "금속분 분진폭발 예방을 위해서는 집진설비 대신 작업장 내 습도를 40% 이하로 유지해 분진의 부유를 억제하는 것이 효과적이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 1차] 공정안전보고서(PSM) 제출 대상 유해·위험물질 규정수량 및 12대 구성요소 관리 원칙은?",
+                        opts: shuffleArray([
+                            { text: "공정안전자료·공정위험성평가·안전운전계획·비상조치계획을 포함하며, 설비 변경 시 가동 전 변경요소관리(MOC) 및 가동전점검(PSSR)이 필수다", ok: true },
+                            { text: "공정안전자료·공정위험성평가·안전운전계획·비상조치계획을 포함하며, 설비 변경 시 변경요소관리(MOC)는 가동 후 30일 이내에 사후 승인받으면 된다", ok: false },
+                            { text: "공정안전자료·공정위험성평가·안전운전계획·비상조치계획을 포함하며, 가동전점검(PSSR)은 설비 변경이 없는 정기보수 시에만 실시한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 1차] 가연성 혼합가스의 폭발하한계(LFL)를 추정하는 Le Chatelier(르샤틀리에) 법칙의 적용 조건과 한계는?",
+                        opts: shuffleArray([
+                            { text: "100 / Σ(Ci / LFLi)로 계산하며, 혼합 성분 간에 화학반응이 없는 탄화수소계 혼합가스에 잘 맞고 수소·이황화탄소·할로겐화합물 혼합 시 오차가 크다", ok: true },
+                            { text: "100 / Σ(Ci / UFLi)로 계산하며, 혼합 성분 간에 화학반응이 없는 탄화수소계 혼합가스에 잘 맞는다", ok: false },
+                            { text: "100 / Σ(Ci / LFLi)로 계산하며, 수소·이황화탄소 혼합 시에는 오차가 작아 보정 없이 적용할 수 있다", ok: false }
+                        ])
+                    }
+                ],
+                practical: [
+                    {
+                        q: "[화공안전기술사 구술] LOPA(방호계층분석)에서 IPL(독립방호계층)이 되기 위한 요건으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "독립성(다른 방호계층과 공용 원인고장 없음)·유효성(위험 감소 효과 입증)·감사 가능성(시험·점검으로 검증 가능)을 갖춰야 한다", ok: true },
+                            { text: "BPCS와 동일한 센서를 공유해도 무방하며, 최종요소만 분리하면 독립방호계층으로 인정된다", ok: false },
+                            { text: "IPL은 반드시 SIL 3 등급 이상이어야 하며, SIL 1~2 등급의 안전계장기능은 IPL로 인정되지 않는다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 구술] 화학물질 누출 시 비상대응 농도 지표 'ERPG-2'의 의미로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "거의 모든 사람이 1시간 노출되어도 비가역적·심각한 건강영향 없이 대피할 수 있는 최대 공기 중 농도이다", ok: true },
+                            { text: "노출 즉시 사망에 이르는 농도로, ERPG-2를 초과하면 현장 전원을 즉시 대피시켜야 한다", ok: false },
+                            { text: "8시간 작업 노출 허용농도(TWA)와 동일한 개념으로, 일상 작업장 관리기준으로 사용한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 구술] BLEVE(비등액체 팽창증기 폭발) 메커니즘과 방지 대책으로 옳은 것은?",
+                        opts: shuffleArray([
+                            { text: "외부 화재로 가압 액화가스 탱크 상부 기상부가 과열 약화되어 파열하면서 급격한 기화 팽창·화구(Fireball)가 발생하므로 물분무 냉각이 필수다", ok: true },
+                            { text: "탱크 내부 압력이 진공 상태로 떨어질 때 외기에 의해 탱크가 찌그러지면서 발생하는 내파(Implosion) 현상이다", ok: false },
+                            { text: "외부 화재로 탱크 하부 액상부가 과열되어 급격히 기화하면서 탱크가 파열하는 현상으로, 물분무 냉각보다 탱크 내용물을 즉시 전량 배출하는 것이 우선이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 구술] 폭발위험장소(가스폭발) 0종·1종·2종 장소의 구분 및 방폭전기기기 선정 원칙은?",
+                        opts: shuffleArray([
+                            { text: "0종은 폭발성 분위기가 연속·장기간 존재하는 곳(본질안전방폭 'ia' 등), 1종은 정상작동 중 주기적 존재, 2종은 이상 시 단시간 존재 장소다", ok: true },
+                            { text: "0종은 폭발성 분위기가 정상작동 중 주기적으로 존재하는 곳, 1종은 연속·장기간 존재하는 곳, 2종은 이상 시 단시간 존재하는 곳이다", ok: false },
+                            { text: "1종 장소에서는 본질안전방폭 'ia' 기기만 사용할 수 있으며 내압방폭(Ex d) 기기는 0종 장소 전용이다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 구술] 안전건전성수준(SIL: Safety Integrity Level) 및 안전계장시스템(SIS) 설계 시 PFDavg의 의미는?",
+                        opts: shuffleArray([
+                            { text: "요구 시 평균고장확률(PFDavg)이 낮을수록 SIL 등급(1~4)이 높아지며, 위험성평가 결과 도출된 필요 위험감소율(RRF = 1/PFDavg)을 충족하도록 설계한다", ok: true },
+                            { text: "요구 시 평균고장확률(PFDavg)이 낮을수록 SIL 등급이 높아지며, 위험감소율(RRF)은 PFDavg와 같으므로 RRF가 클수록 SIL 등급이 낮아진다", ok: false },
+                            { text: "SIS와 BPCS는 센서를 공유할 수 있으나 최종요소(밸브)는 반드시 분리해야 하며, 두 시스템의 공용 원인고장(CCF)은 SIL 계산에서 제외한다", ok: false }
+                        ])
+                    },
+                    {
+                        q: "[화공안전기술사 구술] 열폭주 반응(Runaway Reaction)의 열적 안정성 평가 지표인 TMRad(단열최대반응시간)와 SADT(자기촉진분해온도)의 활용은?",
+                        opts: shuffleArray([
+                            { text: "SADT는 포장·저장 중 자기분해가 가속되는 최저 주위온도로 저장온도 관리 기준이 되며, TMRad는 냉각 상실 후 폭주까지 남은 시간을 나타내 비상조치 시간 확보에 쓰인다", ok: true },
+                            { text: "SADT는 냉각 상실 후 폭주까지 남은 시간을, TMRad는 포장·저장 중 자기분해가 가속되는 최저 주위온도를 나타낸다", ok: false },
+                            { text: "SADT는 포장·저장 중 자기분해가 가속되는 최저 주위온도로 저장온도 관리 기준이 되며, TMRad는 24시간을 초과하면 비상조치가 불필요한 것으로 판정한다", ok: false }
+                        ])
+                    }
+                ]
+            }
+        };
+
+        function openCareerModal() {
+            const age = getCurrentAge();
+            const dexCount = Object.keys(state.dex).length;
+            const nextCertIdx = state.certIdx + 1;
+            const certReqs = [
+                null,
+                { lv: 4, trust: 400, dex: 4, fee: 50000, title: "위험물기능사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 전 Lv.3/신뢰도 200 → 후 Lv.4/400,
+                { lv: 8, trust: 1000, dex: 7, fee: 120000, title: "위험물산업기사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 전 Lv.6/650 → 후 Lv.8/1,000,
+                { lv: 12, trust: 2200, dex: 10, fee: 250000, title: "위험물기능장 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 전 Lv.10/1,500 → 후 Lv.12/2,200,
+                { lv: 15, trust: 4000, dex: 12, fee: 500000, title: "화공안전기술사 (1차 3문항 ➔ 구술 3문항)" }, // [밸런스] 전 Lv.14/2,800 → 후 Lv.15/4,000
+            ];
+            const req = certReqs[nextCertIdx];
+            const canExam = req && state.level >= req.lv && state.trust >= req.trust && dexCount >= req.dex && state.money >= req.fee && state.stamina >= 40;
+
+            const nextCorpIdx = state.corpRankIdx + 1;
+            const nextCorp = CORP_RANKS[nextCorpIdx];
+            const canPromote = nextCorp && state.certIdx >= nextCorp.reqCert && state.level >= nextCorp.reqLv && state.trust >= nextCorp.reqTrust && state.inspectionsDone >= nextCorp.reqInsp && state.stamina >= 35;
+
+            const canAudit = state.certIdx >= 1 && state.stamina >= 35;
+
+            const nextAgencyTerm = state.agencyTerms + 1;
+            const agencyPenaltyTrust = state.agencyLastFailed ? 500 : 0;
+            const requiredAgencyTrust = 3000 + state.agencyTerms * 800 + agencyPenaltyTrust; // [밸런스] 전 2,500+600×연임 → 후 3,000+800×연임
+            const canAgency = state.certIdx >= 3 && state.level >= 12 && state.trust >= requiredAgencyTrust && state.stamina >= 50; // [밸런스] 전 Lv.11 → 후 Lv.12
+
+            const presPenaltyTrust = state.agencyLastFailed ? 1000 : 0;
+            const requiredPresTrust = 16000 + presPenaltyTrust; // [밸런스] P5: 전 17,250 → 후 16,000
+            const canPresChief = state.certIdx === 4 && state.level >= 16 && state.trust >= requiredPresTrust && age >= 35 && state.stamina >= 70; // [밸런스] 전 Lv.15 → 후 Lv.16
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="bg-amber-500/20 text-amber-300 text-xs font-black px-3 py-1 rounded-full">🎓 자격 · 사내승진 · 공직수장 (만 ${age}세)</span>
+                        <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
+                    </div>
+
+                    ${nextCorp ? `
+                        <button onclick="startCorpPromotion(${nextCorpIdx})" ${!canPromote ? 'disabled' : ''} class="btn-game w-full bg-sky-950 hover:bg-sky-900 border border-sky-500/60 p-3 rounded-xl text-left flex justify-between items-center">
+                            <div>
+                                <div class="text-sm font-black text-sky-300">🏢 사내 인사승진 심사: ${nextCorp.title}</div>
+                                <div class="text-[11px] text-sky-100/80">조건: ${CERT_LEVELS[nextCorp.reqCert].name} · Lv.${nextCorp.reqLv} · 신뢰도 ${nextCorp.reqTrust.toLocaleString()} · 점검 ${state.inspectionsDone}/${nextCorp.reqInsp}회 | 체력 -35</div>
+                            </div>
+                            <span class="text-xs font-black text-sky-300 shrink-0 ml-2">${canPromote ? '승진심사 ➔' : '조건미달'}</span>
+                        </button>
+                    ` : `
+                        <div class="bg-sky-950/70 border border-sky-500/50 p-2.5 rounded-xl text-xs text-sky-200 font-bold text-center">
+                            🏢 사내 최고 임원 [상무 · 최고안전책임자(CSO)] 승진 완료!
+                        </div>
+                    `}
+
+                    ${req ? `
+                        <button onclick="startCertExam(${nextCertIdx}, ${req.fee})" ${!canExam ? 'disabled' : ''} class="btn-game w-full bg-amber-950 hover:bg-amber-900 border border-amber-500/60 p-3 rounded-xl text-left flex justify-between items-center">
+                            <div>
+                                <div class="text-sm font-black text-amber-300">📜 ${req.title}</div>
+                                <div class="text-[11px] text-amber-100/80">조건: Lv.${req.lv} · 신뢰도 ${req.trust.toLocaleString()} · 도감 ${req.dex}종 (${dexCount}/${req.dex}) · 응시료 ${req.fee.toLocaleString()}원 · 체력 -40</div>
+                            </div>
+                            <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canExam ? '응시 ➔' : '조건미달'}</span>
+                        </button>
+                    ` : `
+                        <div class="bg-emerald-950/70 border border-emerald-500/50 p-2.5 rounded-xl text-xs text-emerald-200 font-bold text-center">
+                            👑 최고 등급 국가기술자격 [화공안전기술사] 취득 완료!
+                        </div>
+                    `}
+
+                    <button onclick="startExternalAudit()" ${!canAudit ? 'disabled' : ''} class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 p-3 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-sm font-black text-white">🔍 타 사업장 위험물 정기안전감리 파견</div>
+                            <div class="text-[11px] text-slate-400">조건: 위험물기능사 이상 보유 · 체력 -35 (등급별 고액 감리수당)</div>
+                        </div>
+                        <span class="text-xs font-black text-emerald-400 shrink-0 ml-2">${canAudit ? '파견 ➔' : '자격필요'}</span>
+                    </button>
+
+                    <button onclick="startAgencyElection()" ${!canAgency ? 'disabled' : ''} class="btn-game w-full bg-indigo-950 hover:bg-indigo-900 border ${state.agencyLastFailed ? 'border-rose-500' : 'border-indigo-500'} p-3 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-sm font-black text-indigo-200">🏛️ 한국위험물안전기술원장 공모·선출 (${nextAgencyTerm}연임 도전)</div>
+                            <div class="text-[11px] ${state.agencyLastFailed ? 'text-rose-300' : 'text-indigo-300'}">조건: 기능장 이상 · Lv.11 · 신뢰도 ${requiredAgencyTrust.toLocaleString()} ${state.agencyLastFailed ? '(⚠️ 직전 임기 실패 패널티 적용 중)' : ''} | 체력 -50</div>
+                        </div>
+                        <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canAgency ? '출마 ➔' : '조건미달'}</span>
+                    </button>
+
+                    <button onclick="startSafetyChiefCampaign()" ${!canPresChief ? 'disabled' : ''} class="btn-game w-full bg-rose-950 hover:bg-rose-900 border ${state.agencyLastFailed ? 'border-rose-500' : 'border-amber-500'} p-3 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-sm font-black text-amber-300">👑 대통령직속 국가안전대진단 총괄수석 임명 검증</div>
+                            <div class="text-[11px] ${state.agencyLastFailed ? 'text-rose-300' : 'text-amber-200'}">조건: 화공안전기술사 · Lv.16 · 신뢰도 ${requiredPresTrust.toLocaleString()} · 만 35세 이상 | 체력 -70</div>
+                        </div>
+                        <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canPresChief ? '도전 ➔' : (age < 35 ? '만 35세 필요' : '조건미달')}</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 6-A. 사내 인사승진 심사 시나리오
+        // ==========================================
+        const CORP_PROMOTION_SCENARIOS = {
+            1: [
+                {
+                    q: "[정규직 전환 심사 · 실무] 제1류 산화성 고체와 제2류 가연성 고체를 동일 운반차량에 함께 적재하려는 협력업체 기사에게 설명할 올바른 기준은?",
+                    opts: shuffleArray([
+                        { text: "유별을 달리하는 위험물은 원칙적으로 동일 차량 혼재 적재가 금지되며, 산화제와 가연물은 분리 적재해야 한다", ok: true },
+                        { text: "두 물질 모두 고체 성상이므로 동일 차량에 혼재 적재가 가능하며, 적재량만 지정수량 이내로 관리한다", ok: false },
+                        { text: "지정수량 배수 합계가 10배 이하이면 동일 차량 혼재 적재가 허용되므로 배수만 확인하면 된다", ok: false }
+                    ])
+                },
+                {
+                    q: "[정규직 전환 심사 · 면접] '인턴 기간 중 옥내저장소 환기설비 이상을 발견했을 때 생산팀장이 납기를 이유로 보고를 미루자고 한다면 어떻게 대처하겠는가?'",
+                    opts: shuffleArray([
+                        { text: "유증기 체류 폭발 위험을 데이터로 설명해 즉시 작업을 중지시키고 안전환경팀장과 위험물안전관리자에게 정식 보고한다", ok: true },
+                        { text: "생산팀장과 협의해 보고 시점을 납기 후로 미루되, 환기설비 이상 부위는 임시로 밀폐 테이프로 sealing하고 작업을 계속한다", ok: false },
+                        { text: "안전환경팀장에게 구두로만 알리고 정식 보고서는 다음 정기점검 때 일괄 제출한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[정규직 전환 심사 · 실무] 신규 입고된 제4류 위험물 드럼통에 MSDS(물질안전보건자료) 경고표지가 훼손되어 있습니다. 첫 조치는?",
+                    opts: shuffleArray([
+                        { text: "입고를 일시 격리 보류하고 공급업체로부터 최신 MSDS를 확보해 GHS 경고표지를 재부착한 뒤 지정 저장소에 입고한다", ok: true },
+                        { text: "MSDS는 나중에 받기로 하고, 경고표지가 훼손된 드럼은 기존 동일 품명 구역에 임시 적치한 뒤 표지를 재부착한다", ok: false },
+                        { text: "공급업체에 MSDS를 요청하는 동안 드럼통을 일반 창고에 보관하고, 표지는 입고 후 30일 이내에 부착한다", ok: false }
+                    ])
+                }
+            ],
+            2: [
+                {
+                    q: "[대리 승진 심사] 밀폐공간(맨홀·탱크 내부) 작업 전 조치로 옳은 것은?",
+                    opts: shuffleArray([
+                        { text: "산소농도 18% 이상 23.5% 미만, 유해가스 측정 후 감시인을 배치하고 작업허가서를 발행한다", ok: true },
+                        { text: "산소농도 16% 이상이면 작업이 가능하며 감시인은 작업자와 동일 공간에 상주한다", ok: false },
+                        { text: "작업 전 측정은 작업 시작 1시간 전에 1회만 하고 작업 중 재측정은 생략한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[대리 승진 심사] 공정안전파트 실무 담당자로서 작업허가서(PTW) 발행 시 화기작업 전 반드시 확인해야 할 가스농도 기준은?",
+                    opts: shuffleArray([
+                        { text: "가연성 가스농도 LEL(폭발하한계) 0% 확인 및 산소농도 18% 이상 23.5% 미만(밀폐공간) 측정 기록을 현장 확인한다", ok: true },
+                        { text: "가연성 가스농도 LEL 10% 이하 및 산소농도 18% 이상 23.5% 미만(밀폐공간) 측정 기록을 현장 확인한다", ok: false },
+                        { text: "화기작업 전 가스농도는 작업 시작 1시간 전에 1회만 측정하면 되며, 작업 중 재측정은 작업자 요청 시에만 실시한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[대리 승진 심사] 협력업체 작업자가 방폭구역(1종 장소) 내부에 일반 비방폭 전동드릴을 반입하려 합니다. 대리로서의 조치는?",
+                    opts: shuffleArray([
+                        { text: "즉시 반입을 제지하고 내압방폭(Ex d) 또는 본질안전방폭 인증 공구로 교체 및 방폭 등급 적합성을 확인한다", ok: true },
+                        { text: "방폭구역 내부에서는 비방폭 전동공구 사용을 금지하되, 작업자가 정전기 방지복을 착용하면 예외적으로 허용한다", ok: false },
+                        { text: "비방폭 드릴 사용 전 주변 가연성 가스농도를 측정해 LEL 0%이면 당일 한정으로 사용을 승인한다", ok: false }
+                    ])
+                }
+            ],
+            3: [
+                {
+                    q: "[과장 승진 심사] 위험물 제조소의 '변경허가'와 '변경신고' 구분으로 옳은 것은?",
+                    opts: shuffleArray([
+                        { text: "제조소등의 위치·구조·설비 변경은 변경허가, 위험물의 품명·수량 변경은 변경일 1일 전까지 변경신고 대상이다", ok: true },
+                        { text: "품명·수량 변경도 변경허가 대상이며 변경신고는 경미한 설비 변경에만 해당한다", ok: false },
+                        { text: "위치·구조·설비 변경은 변경신고로 처리하고 품명·수량 변경은 변경허가를 받아야 한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[과장 승진 심사] 위험물총괄선임자로서 신규 증설 라인의 지정수량이 기존 허가량의 1.5배로 늘어날 예정입니다. 법정 행정절차는?",
+                    opts: shuffleArray([
+                        { text: "품명·수량 또는 지정수량 배수 변경 시 변경하고자 하는 날의 1일 전까지 시·도지사(소방서장)에게 변경신고(또는 변경허가)를 완료한다", ok: true },
+                        { text: "품명·수량 변경 시 변경일 7일 전까지 시·도지사에게 변경신고(또는 변경허가)를 완료한다", ok: false },
+                        { text: "품명·수량 변경 시 변경하고자 하는 날의 1일 전까지 소방서장에게 변경신고를 하되, 지정수량 배수가 10배를 초과할 때만 변경허가를 받는다", ok: false }
+                    ])
+                },
+                {
+                    q: "[과장 승진 심사] 생산본부장이 원가 절감을 이유로 노후 자동화재탐지설비와 포소화약제 교체를 내년으로 미루자고 압박합니다.",
+                    opts: shuffleArray([
+                        { text: "위험물안전관리법상 설비 유지관리 의무 위반 시 사용정지 및 형사처벌 리스크, 사고 시 손실비용을 분석해 올해 예산 집행을 관철한다", ok: true },
+                        { text: "포소화약제 교체는 내년 예산에 반영하고, 올해는 노후 탐지설비의 점검 주기를 월 1회에서 분기 1회로 조정해 예산을 절감한다", ok: false },
+                        { text: "자동화재탐지설비 교체는 올해 집행하되, 포소화약제는 유효기간 경과 후에도 성능시험 합격 시 1년간 유예 사용이 가능하다고 설득한다", ok: false }
+                    ])
+                }
+            ],
+            4: [
+                {
+                    q: "[차장 승진 심사] 도급 사업의 안전관리에서 도급인(원청)의 의무로 옳은 것은?",
+                    opts: shuffleArray([
+                        { text: "도급인은 수급인 근로자의 산업재해 예방을 위한 안전보건 조치를 해야 하며, 합동 안전보건점검을 실시해야 한다", ok: true },
+                        { text: "도급인은 계약서에 안전관리 책임을 수급인에게 위임하면 법적 의무가 면제된다", ok: false },
+                        { text: "수급인 근로자의 안전관리는 수급인의 전적인 책임이므로 도급인은 현장 출입만 관리한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[차장 승진 심사] SHE기획팀장 후보로서 전사 공정안전보고서(PSM) 자체감사 중 다수의 아차사고(Near Miss)가 은폐된 정황을 발견했습니다.",
+                    opts: shuffleArray([
+                        { text: "아차사고 보고자에 대한 무징계 면책 원칙(Just Culture)과 포상제를 도입해 현장 위험요인이 투명하게 보고되도록 제도를 개편한다", ok: true },
+                        { text: "아차사고 보고 건수를 부서 평가지표에서 제외하고, 은폐 정황은 내부 감사가 끝날 때까지 경영진 보고를 보류한다", ok: false },
+                        { text: "은폐 정황이 확인된 부서부터 순차적으로 조사하되, 보고자 신원은 해당 부서장에게만 공개해 사실 확인을 신속히 진행한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[차장 승진 심사] 대규모 턴어라운드(정기대보수) 기간 중 수십 개 외주업체가 동시 작업에 투입됩니다. 가장 시급한 공정안전 통제 전략은?",
+                    opts: shuffleArray([
+                        { text: "동시작업(SIMOPS) 매트릭스를 구축해 상·하부 중복 화기·밀폐작업을 시간·구역별로 분리 통제하고 전담 안전감시단을 배치한다", ok: true },
+                        { text: "동시작업(SIMOPS) 매트릭스 대신 작업반장 간 구두 협의로 상·하부 작업을 조정하고, 전담 안전감시단은 야간조에만 배치한다", ok: false },
+                        { text: "턴어라운드 작업은 공정별로 순차 진행하므로 동시작업 매트릭스는 생략하고, 화기·밀폐작업은 일별 작업허가서로만 통제한다", ok: false }
+                    ])
+                }
+            ],
+            5: [
+                {
+                    q: "[부장 승진 심사] 공정안전보고서(PSM) 제출 대상 사업장의 판정 기준으로 옳은 것은?",
+                    opts: shuffleArray([
+                        { text: "유해·위험물질이 고용노동부령으로 정하는 규정수량 이상인 설비를 보유한 사업장은 공정안전보고서를 작성해 고용노동부장관에게 제출해야 한다", ok: true },
+                        { text: "PSM 제출 대상은 상시 근로자 100인 이상 사업장으로 한정되며, 물질 수량과 무관하다", ok: false },
+                        { text: "PSM 보고서는 최초 제출 후 10년마다 갱신하면 되며, 설비 변경 시에는 별도 제출 의무가 없다", ok: false }
+                    ])
+                },
+                {
+                    q: "[부장 승진 심사] 안전보건실장으로서 중대재해처벌법 및 위험물안전관리법에 따른 반기별 안전보건 확보의무 이행 점검 보고를 경영진에 올려야 합니다.",
+                    opts: shuffleArray([
+                        { text: "전 사업장 유해·위험요인 개선 실적, 비상대응훈련(시나리오별), 협력업체 안전관리 수준 평가 및 예산 집행률을 객관적으로 보고한다", ok: true },
+                        { text: "안전보건 확보의무 이행 점검은 반기 1회에서 연 1회로 조정하고, 협력업체 평가는 서류 심사로 대체해 경영진 보고를 간소화한다", ok: false },
+                        { text: "비상대응훈련은 시나리오별 전수 훈련 대신 대표 시나리오 1건으로 대체하고, 나머지 시나리오는 탁상 훈련 기록으로 갈음한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[부장 승진 심사] 야간 교대조에서 옥외탱크저장소 이송배관 플랜지 미세 누유가 발생했으나, 라인 가동 중단 시 수억 원의 손실이 예상됩니다.",
+                    opts: shuffleArray([
+                        { text: "즉각 이송 펌프를 정지하고 방유제 집유조 회수 및 가스퍼징 후 개스킷 전면 교체를 지시해 화재·폭발 원인을 원천 제거한다", ok: true },
+                        { text: "이송 속도를 절반으로 낮추고 누유량을 시간당 측정·기록하면서 주간조 인수인계 때까지 제한 가동을 유지한다", ok: false },
+                        { text: "플랜지 볼트를 재조여 누유를 멈추게 한 뒤, 개스킷 교체는 다음 정기보수 때까지 유예하고 누유 부위를 매일 점검한다", ok: false }
+                    ])
+                }
+            ],
+            6: [
+                {
+                    q: "[임원 승진 심사 · 상무/CSO] 지속가능경영보고서의 안전보건 지표 공시와 관련해 CSO로서 올바른 대응은?",
+                    opts: shuffleArray([
+                        { text: "중대재해 발생 건수·재해율(LTIR) 등 안전보건 지표를 투명하게 공시하고, 하도급 근로자를 포함한 전 사업장 범위로 산정한다", ok: true },
+                        { text: "안전보건 지표는 영업비밀이므로 공시를 최소화하고, 재해율은 정규직 근로자 기준으로만 산정한다", ok: false },
+                        { text: "중대재해가 발생한 해에는 보고서 발행을 1년 유예해 지표를 다음 해 실적으로 이연한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[임원 승진 심사 · 상무/CSO] 이사회에서 '최고안전책임자(CSO)로서 전사적 ESG·안전경영 5개년 비전과 이사회 직속 안전위원회 권한'을 묻습니다.",
+                    opts: shuffleArray([
+                        { text: "안전 예산·인력 편성권과 중대 위험 감지 시 대표이사 승인 전 즉각 작업중지권(Stop Work Authority) 독립 행사를 보장받는다", ok: true },
+                        { text: "안전 예산·인력 편성권은 대표이사가 보유하되, CSO는 중대 위험 감지 시 대표이사 승인 후 작업중지권을 행사할 수 있도록 한다", ok: false },
+                        { text: "이사회 직속 안전위원회는 자문 기구로 두고, 안전 관련 최종 의사결정은 생산본부장에게 위임해 신속성을 확보한다", ok: false }
+                    ])
+                },
+                {
+                    q: "[임원 승진 심사 · 상무/CSO] 해외 신규 화학플랜트 인수합병(M&A) 실사에서 해당 공장의 공정위험성평가(HAZOP) 미비와 노후 방폭설비가 발견되었습니다.",
+                    opts: shuffleArray([
+                        { text: "설비 전면 개선 비용과 가동 중단 리스크를 인수가격에 반영하고, 안전기준 충족 전까지 상업가동을 유보하는 조건을 이사회에 관철한다", ok: true },
+                        { text: "안전기준 미비는 인수 후 1년 이내 개선을 조건으로 상업가동을 시작하고, 개선 비용은 매도인과 분담하는 조건으로 협상한다", ok: false },
+                        { text: "현지 법규를 우선 적용하되 본사 안전기준은 권고 수준으로 적용하고, HAZOP 미비 항목은 가동 후 6개월 이내 보완한다", ok: false }
+                    ])
+                }
+            ]
+        };
+
+        function startCorpPromotion(targetRankIdx) {
+            if (state.stamina < 35) return;
+            state.stamina -= 35;
+            updateHUD();
+
+            const targetRank = CORP_RANKS[targetRankIdx];
+            const questions = CORP_PROMOTION_SCENARIOS[targetRankIdx];
+            let step = 0;
+            let score = 0;
+
+            function renderPromoStep() {
+                const cur = questions[step];
+                document.getElementById('game-stage').innerHTML = `
+                    <div class="w-full max-w-md space-y-3 text-center">
+                        <div class="flex justify-between items-center bg-sky-950/90 border border-sky-500/50 px-3 py-1.5 rounded-full text-xs">
+                            <span class="font-black text-sky-300">🏢 사내 승진심사: ${targetRank.title} (${step + 1}/2)</span>
+                            <span class="font-black text-emerald-300">평가: ${score} / ${step} (2/2 만점 승진)</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
+                        <div class="space-y-2">
+                            ${cur.opts.map(o => `<button onclick="answerPromo(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-sky-900/50 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.answerPromo = (ok) => {
+                if (ok) score++;
+                step++;
+                if (step < questions.length) {
+                    renderPromoStep();
+                } else if (score === 2) {
+                    state.corpRankIdx = targetRankIdx;
+                    const bonusMoney = 60000 * targetRankIdx; // [밸런스] 전 100,000×직급 → 후 60,000×직급
+                    const bonusTrust = 50 * targetRankIdx; // [밸런스] 전 120×직급 → 후 50×직급
+                    state.money += bonusMoney;
+                    state.trust += bonusTrust;
+                    const exp = gainExp(120 * targetRankIdx); // [밸런스] 전 180×직급 → 후 120×직급
+                    addLog(`🏢 <b>[사내 인사승진 확정!]</b> <b>${targetRank.title}</b> 승진! 직급수당 +${targetRank.bonusWage.toLocaleString()}원/일 추가, 승진 축하금 +${bonusMoney.toLocaleString()}원!`, "text-sky-300 font-bold");
+                    renderIdleScreen(`
+                        <div class="bg-sky-950/80 border border-sky-500/60 p-4 rounded-xl text-left text-xs space-y-1.5">
+                            <div class="font-black text-sky-300 text-sm">🏢 사내 승진심사 최종 통과! [${targetRank.title}]</div>
+                            <div class="text-white">일일 총 급여·수당: <b>+${getDailyWage().toLocaleString()}원/일</b> (직급수당 +${targetRank.bonusWage.toLocaleString()}원)</div>
+                            <div class="text-emerald-300">승진 축하금: +${bonusMoney.toLocaleString()}원 / 신뢰도 +${bonusTrust} / EXP +${exp}</div>
+                        </div>
+                    `);
+                } else {
+                    state.trust = Math.max(0, state.trust - 50);
+                    addLog(`📋 <b>[${targetRank.title} 승진심사 보류 (${score}/2)]</b> 인사위원회 평가 미달로 승진이 보류되었습니다. (신뢰도 -50)`, "text-rose-400 font-bold");
+                    renderIdleScreen(`
+                        <div class="bg-rose-950/80 border border-rose-500/60 p-3.5 rounded-xl text-left text-xs space-y-1">
+                            <div class="font-black text-rose-300">📋 사내 승진심사 보류 (${score}/2 통과)</div>
+                            <div class="text-slate-300">현장 안전 원칙과 법령 판단력 보완 후 다음 인사심사에 재도전하세요!</div>
+                        </div>
+                    `);
+                }
+            };
+
+            renderPromoStep();
+        }
+
+        function startCertExam(targetCertIdx, fee) {
+            if (state.stamina < 40 || state.money < fee) return;
+            state.stamina -= 40;
+            state.money -= fee;
+            updateHUD();
+
+            const bank = EXAM_BANKS[targetCertIdx];
+            const wQs = shuffleArray(bank.written);
+            const pQs = shuffleArray(bank.practical);
+            const allSteps = [
+                { stage: "1차 필기시험 (1/3)", ...wQs[0] },
+                { stage: "1차 필기시험 (2/3)", ...wQs[1] },
+                { stage: "1차 필기시험 (3/3)", ...wQs[2] },
+                { stage: "2차 실기·작업형 필답 (1/3)", ...pQs[0] },
+                { stage: "2차 실기·작업형 필답 (2/3)", ...pQs[1] },
+                { stage: "2차 실기·작업형 필답 (3/3)", ...pQs[2] }
+            ];
+            let stepIdx = 0;
+            let score = 0;
+
+            function renderExamStep() {
+                const cur = allSteps[stepIdx];
+                document.getElementById('game-stage').innerHTML = `
+                    <div class="w-full max-w-md space-y-3 text-center">
+                        <div class="flex justify-between items-center bg-amber-950/90 border border-amber-500/50 px-3 py-1.5 rounded-full text-xs">
+                            <span class="font-black text-amber-300">✍️ ${CERT_LEVELS[targetCertIdx].name} · ${cur.stage}</span>
+                            <span class="font-black text-emerald-300">득점: ${score} / ${stepIdx} (5/6 이상 합격)</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
+                        <div class="space-y-2">
+                            ${cur.opts.map(o => `<button onclick="answerExam(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-amber-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.answerExam = (ok) => {
+                if (ok) score++;
+                stepIdx++;
+                if (stepIdx < allSteps.length) {
+                    if (stepIdx === 3 && score < 2) {
+                        addLog(`📝 <b>[${CERT_LEVELS[targetCertIdx].name} 1차 필기 탈락 (${score}/3)]</b> 과락으로 2차 실기 응시 자격을 얻지 못했습니다.`, "text-rose-400 font-bold");
+                        renderIdleScreen(`
+                            <div class="bg-rose-950/80 border border-rose-500/60 p-3.5 rounded-xl text-left text-xs space-y-1">
+                                <div class="font-black text-rose-300">📝 1차 필기시험 불합격 (${score}/3문항 정답)</div>
+                                <div class="text-slate-300">1차 필기에서 2문항 이상 통과해야 2차 실기시험에 응시할 수 있습니다!</div>
+                            </div>
+                        `);
+                        return;
+                    }
+                    renderExamStep();
+                } else if (score >= 5) {
+                    state.certIdx = targetCertIdx;
+                    const cert = CERT_LEVELS[targetCertIdx];
+                    const bonusTrust = 80 * targetCertIdx; // [밸런스] 전 200×자격 → 후 80×자격
+                    state.trust += bonusTrust;
+                    const exp = gainExp(200 * targetCertIdx); // [밸런스] 전 280×자격 → 후 200×자격
+                    addLog(`🎊 <b>[국가기술자격 최종 합격 (${score}/6)!]</b> <b>${cert.name}</b> 취득! 일일 자격수당 ${cert.wage.toLocaleString()}원으로 상향!`, "text-amber-300 font-bold");
+                    renderIdleScreen(`
+                        <div class="bg-amber-950/80 border border-amber-500/60 p-4 rounded-xl text-left text-xs space-y-1.5">
+                            <div class="font-black text-amber-300 text-sm">🎊 축하합니다! [${cert.name}] 최종 합격! (${score}/6문항 정답)</div>
+                            <div class="text-white">승급 자격: <b>${cert.title}</b> (일일 총 급여·수당 +${getDailyWage().toLocaleString()}원)</div>
+                            <div class="text-emerald-300">보상: 안전 신뢰도 +${bonusTrust} / EXP +${exp}</div>
+                        </div>
+                    `);
+                } else {
+                    addLog(`📝 <b>[${CERT_LEVELS[targetCertIdx].name} 최종 불합격 (${score}/6)]</b> 합격 커트라인(5/6)에 미달했습니다.`, "text-rose-400 font-bold");
+                    renderIdleScreen(`
+                        <div class="bg-rose-950/80 border border-rose-500/60 p-3.5 rounded-xl text-left text-xs space-y-1">
+                            <div class="font-black text-rose-300">📝 최종 불합격 (${score}/6문항 정답 · 5문항 이상 합격)</div>
+                            <div class="text-slate-300">실무 작업형 문항까지 6문항 중 5문항 이상 정확히 판별해야 최종 합격합니다!</div>
+                        </div>
+                    `);
+                }
+            };
+
+            renderExamStep();
+        }
+
+        function startExternalAudit() {
+            if (state.stamina < 35 || state.certIdx < 1 || state.auditsToday >= 1) return; // [밸런스] 추가: 외부감리 1회/일 제한
+            state.stamina -= 35;
+            state.auditsToday++;
+            updateHUD();
+
+            const bank = EXAM_BANKS[Math.min(4, state.certIdx + (Math.random() < 0.4 ? 1 : 0))];
+            const pool = [...bank.written, ...bank.practical];
+            const item = pool[randInt(0, pool.length - 1)];
+            const pay = 60000 + state.certIdx * 40000; // [밸런스] 전 95,000+80,000×자격 → 후 60,000+40,000×자격
+            const trustGain = 15 + state.certIdx * 8; // [밸런스] 전 50+30×자격 → 후 15+8×자격
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-emerald-500/20 text-emerald-300 text-xs font-black px-3 py-1 rounded-full">🏢 외부 위험물 사업장 정기 안전감리</span>
+                    <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${item.q}</p>
+                    <div class="space-y-2">
+                        ${item.opts.map(o => `<button onclick="resolveAudit(${o.ok}, ${pay}, ${trustGain})" class="btn-game w-full bg-slate-800 hover:bg-emerald-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            window.resolveAudit = (ok, p, t) => {
+                if (ok) {
+                    state.money += p;
+                    state.trust += t;
+                    state.auditsDone++;
+                    const exp = gainExp(40 + state.certIdx * 10); // [밸런스] 전 80+25×자격 → 후 40+10×자격
+                    addLog(`🏢 <b>[외부 안전감리 완료!]</b> 자문료 +${p.toLocaleString()}원, 신뢰도 +${t}, EXP +${exp}`, "text-emerald-400 font-bold");
+                    renderIdleScreen(`<div class="bg-emerald-950/70 border border-emerald-500/50 p-3.5 rounded-xl text-xs text-emerald-200">🏢 완벽한 법령·설비 감리로 사업장 안전등급 상향! (+${p.toLocaleString()}원, 신뢰도 +${t}, EXP +${exp})</div>`);
+                } else {
+                    failInspection("외부 감리 자문 오류로 해당 사업장 시정명령 누락 클레임이 제기되었습니다!", 20, 6);
+                }
+            };
+        }
+
+        // ==========================================
+        // 6-B. 한국위험물안전기술원장 공모·선출 + 임기 수행
+        // ==========================================
+        function startAgencyElection() {
+            if (state.stamina < 50) return;
+            state.stamina -= 50;
+            updateHUD();
+
+            const nextTerm = state.agencyTerms + 1;
+            const winThreshold = 50.0;
+            const hadFailPenalty = state.agencyLastFailed;
+            const baseVote = nextTerm === 1 ? 46.0 : Math.max(43.5, 46.0 - (nextTerm - 1) * 0.5);
+            let approvalVote = hadFailPenalty ? baseVote - 3.5 : baseVote;
+            let step = 0;
+
+            const stages = [
+                {
+                    phase: `1단계: 서류·윤리 검증 (${nextTerm}연임 도전)`,
+                    q: hadFailPenalty
+                        ? `[윤리 재검증] 지난 ${state.agencyTerms}기 원장 임기에서 감사 평가 미달로 물의를 빚었습니다! 인사추천위원회에서 직무 적격성을 집중 추궁합니다.`
+                        : `[후보자 검증] 인사추천위원회에서 '석유화학 대기업과의 유착 가능성 차단 및 독립적 안전감리 방안'을 검증합니다.`,
+                    opts: shuffleArray([
+                        { text: "퇴직 후 5년간 관련 사기업 취업 제한 서약서와 전 사업장 불시점검 공개 시스템을 공약으로 제출한다", delta: +4.3 },
+                        { text: "추천위원들에게 대형 정유사 임원들의 추천서와 고액 자문료 배분 계획을 은밀히 전달한다", delta: -15.0, dq: "청탁금지법 위반 및 이해충돌 결격사유로 후보 자격이 박탈되었습니다!" },
+                        { text: "현장 점검보다 기업 자율안전관리에 전면 위임하겠다고 밝혀 안전 후퇴 비판을 받는다", delta: -4.2 }
+                    ])
+                },
+                {
+                    phase: `2단계: 현장 안전관리자·노사 공청회`,
+                    q: "[전국 안전관리자 공청회] 중소 제조소 사업주들은 '설비 기준 완화와 과태료 유예'를, 현장 노동자들은 '위험작업 즉각 중지권 보장'을 요구합니다.",
+                    opts: shuffleArray([
+                        { text: "생명 직결 안전기준은 타협 없이 엄격 적용하되, 영세 사업장 노후 방폭·소화설비 교체 국고보조금을 신설한다", delta: +4.4 },
+                        { text: "사업주 표심을 얻기 위해 소화설비·방유제 정기점검 주기를 3년으로 완화하겠다고 약속한다", delta: -4.8 },
+                        { text: "공청회 질문에 답변하지 않고 반대 측 노조 대표의 발언 마이크를 강제로 차단한다", delta: -4.5 }
+                    ])
+                },
+                {
+                    phase: `3단계: 최종 찬반 투표 & 학계·소방청 합동 청문회`,
+                    q: "[최종 청문회] '신종 배터리(리튬이온) 화재 및 수소충전소 고압가스 복합위험물 안전기준을 어떻게 선진화할 것인가?'라는 마지막 질의입니다.",
+                    opts: shuffleArray([
+                        { text: "금수성·열폭주 특성을 반영한 리튬배터리 전용 소화약제 인증 기준과 수소충전소 정량적 위험성평가(QRA) 의무화를 제시한다", delta: +4.6 },
+                        { text: "기존 제4류 휘발유 기준을 그대로 준용하면 충분하다며 신종 에너지 위험물 기준 제정을 유보한다", delta: -4.0 },
+                        { text: "상대 후보의 과거 논문 표절 의혹을 검증 없이 폭로했다가 허위사실로 밝혀져 신뢰를 잃는다", delta: -12.0, dq: "허위사실 공표로 후보 추천이 철회되었습니다!" }
+                    ])
+                }
+            ];
+
+            function renderAgencyVote() {
+                const cur = stages[step];
+                document.getElementById('game-stage').innerHTML = `
+                    <div class="w-full max-w-md space-y-3 text-center">
+                        <div class="flex justify-between items-center bg-indigo-950/90 border border-indigo-500/50 px-3 py-1.5 rounded-full text-xs">
+                            <span class="font-black text-indigo-200">🏛️ 안전기술원장 선출 (${nextTerm}연임 도전)</span>
+                            <span class="font-black ${approvalVote >= winThreshold ? 'text-emerald-300' : 'text-amber-300'}">찬성률: ${approvalVote.toFixed(1)}% (선출선 50.0%)</span>
+                        </div>
+                        <div class="text-xs font-black text-sky-300">${cur.phase}</div>
+                        <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
+                        <div class="space-y-2">
+                            ${cur.opts.map(o => `<button onclick="answerAgencyVote(${o.delta}, '${o.dq || ''}')" class="btn-game w-full bg-slate-800 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.answerAgencyVote = (delta, dqReason) => {
+                if (dqReason) {
+                    state.ageOffset += 1;
+                    state.trust = Math.max(0, state.trust - 180);
+                    addLog(`🚨 <b>[원장 후보 자격 박탈!]</b> ${dqReason} (신뢰도 -180)`, "text-rose-400 font-bold");
+                    renderIdleScreen(`<div class="bg-rose-950/80 border border-rose-500/60 p-4 rounded-xl text-left text-xs text-rose-100">🚨 ${dqReason}</div>`);
+                    return;
+                }
+                approvalVote = Math.max(25.0, Math.min(75.0, approvalVote + delta));
+                step++;
+                if (step < stages.length) {
+                    renderAgencyVote();
+                } else if (approvalVote >= winThreshold) {
+                    state.agencyTerms++;
+                    state.agencyLastFailed = false;
+                    updateHUD();
+                    addLog(`🎊 <b>[한국위험물안전기술원장 선출 확정!]</b> 찬성률 <b>${approvalVote.toFixed(1)}%</b>로 <b>${state.agencyTerms}기 원장</b>에 취임합니다!`, "text-emerald-300 font-bold");
+                    startAgencyTerm(state.agencyTerms, approvalVote);
+                } else {
+                    state.ageOffset += 1;
+                    state.trust = Math.max(0, state.trust - 120);
+                    addLog(`🗳️ <b>[원장 선출 낙선!]</b> 찬성률 ${approvalVote.toFixed(1)}% (기준 50.0% 미달)로 선출에 실패했습니다. (신뢰도 -120)`, "text-rose-400 font-bold");
+                    renderIdleScreen(`<div class="bg-slate-900 border border-rose-500/50 p-4 rounded-xl text-left text-xs text-slate-300">찬성률 ${approvalVote.toFixed(1)}%로 선출 기준(50.0%)에 미달했습니다.</div>`);
+                }
+            };
+
+            renderAgencyVote();
+        }
+
+        function startAgencyTerm(termNum, electedVote) {
+            const dilemmas = [
+                {
+                    q: `[${termNum}기 원장 1분기] 대형 석유화학단지 정기보수 기간 중 하청업체가 '납기 단축을 위해 잔류 유증기 퍼징(치환) 시간을 절반으로 줄여달라'고 요청합니다.`,
+                    opts: shuffleArray([
+                        { text: "가연성 가스농도 0% 및 산소농도 기준 확인 전까지 화기작업 허가서(PTW) 발급을 전면 불허한다", ok: true },
+                        { text: "국가 수출 물량 차질을 우려해 간이 측정만으로 화기작업을 조건부 승인한다", ok: false },
+                        { text: "원청 업체에 책임을 일임하고 안전기술원 현장 입회 감리를 철수시킨다", ok: false }
+                    ])
+                },
+                {
+                    q: `[${termNum}기 원장 2분기] 무허가 위험물 옥내저장소 적발 사업장이 행정처분(사용정지)을 피하기 위해 '기존 저장량을 쪼개어 소량위험물로 위장 분할'하려 합니다.`,
+                    opts: shuffleArray([
+                        { text: "동일 구내·동일 건물 내 실질적 일체 저장으로 합산 판정해 지정수량 배수 초과 고발 및 사용정지를 집행한다", ok: true },
+                        { text: "칸막이 커튼만 설치하면 별개 저장소로 인정해 주어 과태료 처분으로 종결한다", ok: false },
+                        { text: "해당 기업의 지역사회 기부금을 조건으로 행정처분을 1년간 유예해 준다", ok: false }
+                    ])
+                },
+                {
+                    q: `[${termNum}기 원장 3분기] 기술원 소속 선임 감리원이 피감기관으로부터 골프 접대와 향응을 수수한 정황이 내부 제보로 접수되었습니다.`,
+                    opts: shuffleArray([
+                        { text: "즉각 직위해제 및 중징계 파면하고 해당 사업장 안전진단을 외부 교차검증단으로 전면 재실시한다", ok: true },
+                        { text: "기관 명예 실추를 막기 위해 내부 주의 처분으로 덮고 사표 수리 선에서 마무리한다", ok: false },
+                        { text: "제보자의 신원을 감리부서에 공개해 조직 내 기강을 잡도록 지시한다", ok: false }
+                    ])
+                }
+            ];
+
+            let idx = 0;
+            let score = 0;
+
+            function renderTermStep() {
+                const cur = dilemmas[idx];
+                document.getElementById('game-stage').innerHTML = `
+                    <div class="w-full max-w-md space-y-3 text-center">
+                        <div class="flex justify-between items-center bg-indigo-950/90 border border-indigo-500/40 px-3 py-1.5 rounded-full text-xs">
+                            <span class="font-black text-indigo-300">🏛️ ${termNum}기 한국안전기술원장 임기 (${idx + 1}/3)</span>
+                            <span class="font-black text-amber-300">평가: ${score} / ${idx} (3/3 만점 필수)</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
+                        <div class="space-y-2">
+                            ${cur.opts.map(o => `<button onclick="answerAgencyTerm(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-indigo-900/50 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.answerAgencyTerm = (ok) => {
+                if (ok) score++;
+                idx++;
+                if (idx < dilemmas.length) {
+                    renderTermStep();
+                } else {
+                    state.ageOffset += 2;
+                    if (score === 3) {
+                        state.agencyLastFailed = false;
+                        const moneyGain = 1100000 + termNum * 300000;
+                        const trustGain = 400 + termNum * 120;
+                        state.money += moneyGain;
+                        state.trust += trustGain;
+                        state.riskGauge = Math.max(0, state.riskGauge - 20);
+                        const exp = gainExp(850 + termNum * 250);
+                        addLog(`🏛️ <b>[${termNum}기 한국안전기술원장 임기 완벽 완주!]</b> 정산금 +${moneyGain.toLocaleString()}원, 신뢰도 +${trustGain}, 위험도 -20%, EXP +${exp}`, "text-amber-300 font-bold");
+                        renderIdleScreen(`
+                            <div class="bg-amber-950/80 border border-amber-500/60 p-4 rounded-xl text-left text-xs space-y-1.5">
+                                <div class="font-black text-amber-300 text-sm">🏛️ ${termNum}기 한국안전기술원장 임기 만점 완주! (${electedVote.toFixed(1)}%)</div>
+                                <div class="text-white">임기 정산금: +${moneyGain.toLocaleString()}원 / 신뢰도 +${trustGain} / EXP +${exp}</div>
+                            </div>
+                        `);
+                    } else {
+                        state.agencyLastFailed = true;
+                        state.trust = Math.max(0, state.trust - 220);
+                        addLog(`📉 <b>[${termNum}기 원장 감사 평가 미달 (${score}/3)]</b> 신뢰도 -220 및 다음 선출·수석 검증 시 패널티가 부과됩니다!`, "text-rose-400 font-bold");
+                        renderIdleScreen(`
+                            <div class="bg-rose-950/80 border border-rose-500/60 p-4 rounded-xl text-left text-xs text-rose-100">
+                                📉 ${termNum}기 원장 임기 평가 미달 (${score}/3 통과). 다음 도전 시 신뢰도 요구치 가산 및 초기 지지율 하락 패널티가 적용됩니다.
+                            </div>
+                        `);
+                    }
+                }
+            };
+
+            renderTermStep();
+        }
+
+        // ==========================================
+        // 6-C. 대통령직속 국가안전대진단 총괄수석 최종 시나리오
+        // ==========================================
+        function startSafetyChiefCampaign() {
+            if (state.stamina < 70 || getCurrentAge() < 35) return;
+            state.stamina -= 70;
+            updateHUD();
+
+            let approval = state.agencyLastFailed ? 44 : 50;
+            let step = 0;
+
+            const events = [
+                {
+                    year: "1단계: 국회 인사청문회 & 직무윤리 검증",
+                    q: "[국가안전대진단 총괄수석 청문회] 야당 의원들이 '화공안전기술사 출신 전문가가 산업계 규제 완화와 국민 생명 보호 사이의 균형을 잡을 수 있느냐'고 추궁합니다.",
+                    opts: shuffleArray([
+                        { text: "위험성평가(QRA) 기반 과학적 차등 규제로 고위험 공정은 철저히 통제하고 저위험 절차는 합리화하는 로드맵을 제시한다", delta: +9 },
+                        { text: "기업 투자를 위해 위험물 제조소 설치 허가 절차를 전면 사후신고제로 전환하겠다고 답변한다", delta: -24 },
+                        { text: "청문위원의 자료 요구를 영업기밀 보호를 이유로 거부해 자료 부실 제출 논란을 일으킨다", delta: -26 }
+                    ])
+                },
+                {
+                    year: "2단계: 국가 기간 석유비축기지 & 반도체 특구 안전대진단",
+                    q: "[취임 1년 차] 국가 전략 반도체 특구 내 초고순도 특수가스·화학물질 저장시설에서 맹독성 가스 미세 누출이 감지되었으나, 가동 중단 시 하루 수백억 원의 수출 손실이 발생합니다.",
+                    opts: shuffleArray([
+                        { text: "경제 손실보다 인명과 지역사회 안전이 최우선이므로 즉각 해당 라인 가동을 중지시키고 완벽 보수 후 재가동을 승인한다", delta: +10 },
+                        { text: "수출 목표 달성을 위해 누출 경보 임계치를 상향 조정한 채 생산 라인을 계속 가동시킨다", delta: -30 },
+                        { text: "사고 사실을 비공개로 처리하고 야간 시간대에만 몰래 배관을 수리하도록 지시한다", delta: -28 }
+                    ])
+                },
+                {
+                    year: "3단계: 초대형 태풍·지진 복합재난 대비 국가안전 총괄 지휘",
+                    q: "[취임 2년 차] 규모 6.2 지진 여파로 임해 석유화학단지의 옥외저장탱크 지반 침하 및 방유제 균열이 동시에 보고되었습니다. 국가위기관리센터 총괄 지휘 결단은?",
+                    opts: shuffleArray([
+                        { text: "전 단지 긴급 셧다운(ESD) 및 유류 비상 이송, 주민 대피령과 소방청 특수구조대 선제 배치를 지휘해 2차 폭발을 원천 차단한다", delta: +11 },
+                        { text: "여진이 멈출 때까지 현장 점검반 투입을 보류하고 각 기업 자율 대응에 맡긴다", delta: -28 },
+                        { text: "탱크 내압을 낮추기 위해 인화성 유증기를 대기 중으로 무방비 방출하도록 지시한다", delta: -32 }
+                    ])
+                },
+                {
+                    year: "4단계: 대한민국 위험물안전관리법 전면 개정 & 임기 완수",
+                    q: "[취임 3년 차] 임기 마지막 과제로 'AI 실시간 유증기·온도 감시 의무화 및 중대위험물 사고 징벌적 손해배상제' 입법을 추진하자 재계가 강력 반발합니다.",
+                    opts: shuffleArray([
+                        { text: "대국민 안전백서 공개와 노·사·정 대타협으로 법안을 통과시키며 대한민국 무재해 선진국 도약을 완수한다", delta: +9 },
+                        { text: "재계 반발에 굴복해 핵심 처벌 조항과 실시간 감시 의무를 모두 삭제한 빈껍데기 법안으로 후퇴한다", delta: -25 },
+                        { text: "법안 통과를 포기하고 임기 만료 전 민간 대형 정유사 사외이사직으로 내정되어 조기 사퇴한다", delta: -99, corrupt: true }
+                    ])
+                }
+            ];
+
+            function renderChiefStep() {
+                const cur = events[step];
+                document.getElementById('game-stage').innerHTML = `
+                    <div class="w-full max-w-md space-y-3 text-center">
+                        <div class="flex justify-between items-center bg-amber-950/90 border border-amber-500/50 px-3 py-1.5 rounded-full text-xs">
+                            <span class="font-black text-amber-300">👑 국가안전대진단 총괄수석 (${step + 1}/4)</span>
+                            <span class="font-black ${approval < 35 ? 'text-rose-400 animate-pulse' : 'text-emerald-300'}">국민 신뢰지지율: ${approval}% (경질선 30%)</span>
+                        </div>
+                        <div class="text-xs font-black text-amber-200">${cur.year}</div>
+                        <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
+                        <div class="space-y-2">
+                            ${cur.opts.map(o => `<button onclick="answerChief(${o.delta}, ${!!o.corrupt})" class="btn-game w-full bg-slate-800 hover:bg-amber-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.answerChief = (delta, isCorrupt) => {
+                if (isCorrupt) {
+                    triggerEnding('bad_corrupt');
+                    return;
+                }
+                approval = Math.max(0, Math.min(100, approval + delta));
+                state.ageOffset += 1;
+                if (approval < 30) {
+                    triggerEnding('bad_dismissed', approval);
+                    return;
+                }
+                step++;
+                if (step < events.length) {
+                    renderChiefStep();
+                } else if (approval >= 75) {
+                    triggerEnding('true_master_legend', approval);
+                } else {
+                    triggerEnding('true_master', approval);
+                }
+            };
+
+            renderChiefStep();
+        }
+
+        // ==========================================
+        // 6-D. 실제 중대산업사고(PSM) 교훈 긴급특보 6종
+        // ==========================================
+        const MAJOR_ACCIDENT_EVENTS = [
+            {
+                badge: "🔥 [실제 재해 교훈] 물류창고 우레탄폼 발포 & 용접 동시작업",
+                title: "냉동창고 지하층에서 가연성 우레탄폼 단열재 발포 작업 중, 바로 위층 배관 용접 불티가 튀고 있습니다!",
+                detail: "유증기와 가연성 가스가 밀폐 공간에 체류 중이며 화기작업 감시자가 배치되지 않은 긴박한 상황입니다.",
+                opts: [
+                    { text: "🛑 즉시 용접·발포 동시작업을 전면 중단시키고 강제 환기 후 가스농도 측정 및 불티비산방지포·화재감시자를 배치한다", ok: true },
+                    { text: "🧯 용접공 옆에 분말소화기 1대만 추가로 갖다 놓은 뒤 공기 단축을 위해 작업을 계속 진행한다", ok: false },
+                    { text: "💧 우레탄폼 표면에 물을 뿌려 적신 상태에서 용접 불꽃이 닿아도 불이 붙지 않도록 작업한다", ok: false }
+                ],
+                law: "이천 물류창고 화재 참사의 교훈: 가연성 단열재 발포·도장 작업과 용접·용단 화기작업은 절대 동시 진행해서는 안 되며 철저한 환기와 화기감시자가 필수입니다."
+            },
+            {
+                badge: "☠️ [실제 재해 교훈] 불산(불화수소) 탱크로리 밸브 개방 누출 사고",
+                title: "반도체 소재 공장에서 탱크로리 호스 연결 중 작업자 부주의로 메인 밸브가 열리며 맹독성 불산 가스가 분출되고 있습니다!",
+                detail: "불산은 인체 피부·호흡기를 치명적으로 부식시키고 유리·규소와도 반응하는 맹독성 물질입니다.",
+                opts: [
+                    { text: "🚨 즉시 비상경보 발령·풍상(바람 부는 방향) 대피 및 내산보호복(Level A) 착용 후 소석회(수산화칼슘)로 중화·방제한다", ok: true },
+                    { text: "💦 일반 면장갑과 방진마스크만 착용한 채 다량의 물호스로 불산 구름을 씻어내며 밸브를 잠근다", ok: false },
+                    { text: "🪟 공장 창문을 모두 열어 자연 환기시킨 뒤 일반 직원들이 걸레로 바닥 누출액을 닦아내게 한다", ok: false }
+                ],
+                law: "구미 불산 누출 참사의 교훈: 불산 누출 시 즉각 주민·작업자 풍상 대피, Level A 내화학복 착용, 소석회(Ca(OH)₂) 중화 및 전용 스크러버 포집이 필수입니다."
+            },
+            {
+                badge: "⛽ [실제 재해 교훈] 대형 저유소 옥외탱크 통기관 인화방지망 탈락",
+                title: "옥외 휘발유 저장탱크 상부 통기관(Breather Valve)의 인화방지망(화염방지기)이 부식 탈락된 채 인근 잔디밭에서 불씨가 날아오고 있습니다!",
+                detail: "탱크 상부 통기관으로 체류 유증기가 배출되고 있어 외부 불씨가 역화(Flashback)되면 대형 폭발로 이어집니다.",
+                opts: [
+                    { text: "🔥 인근 화기를 즉시 제거하고 통기관에 규격 인화방지망(40메시 이상 동망 등)을 긴급 복구하며 탱크 지붕 물분무 냉각을 준비한다", ok: true },
+                    { text: "🔒 외부 불씨 유입을 막기 위해 통기관 배관 끝을 철판으로 완전히 용접 밀봉해 버린다", ok: false },
+                    { text: "🌬️ 탱크 내압을 낮추기 위해 맨홀 뚜껑을 활짝 열어 유증기를 한꺼번에 대기 중으로 방출한다", ok: false }
+                ],
+                law: "고양 저유소 폭발 사고의 교훈: 인화성 액체 저장탱크 통기관에는 반드시 인화방지망(화염방지기)을 설치·유지해야 하며 통기관을 밀폐하면 탱크가 파열됩니다."
+            },
+            {
+                badge: "⚗️ [실제 재해 교훈] 화학반응기 냉각수 공급 중단 & 폭주반응(Runaway)",
+                title: "발열 중합반응기 교반기 정지 및 냉각수 펌프 고장으로 반응기 내부 온도와 압력이 급상승하고 있습니다!",
+                detail: "파열판(Rupture Disc) 작동 임계압력에 다가가고 있으며 제어가 늦으면 반응기 폭발로 이어집니다.",
+                opts: [
+                    { text: "🛑 비상 냉각수(칠러) 바이패스 개방 및 반응억제제(Short-stop) 긴급 투입, 덤프탱크 비상 방출(Blowdown)을 실행한다", ok: true },
+                    { text: "🌡️ 반응 속도를 빨리 끝내기 위해 가열 스팀 밸브를 최대로 열어 원료를 한꺼번에 반응시킨다", ok: false },
+                    { text: "🔧 안전밸브(PSV)가 터져서 시끄러워지는 것을 막기 위해 안전밸브 전단 차단밸브를 잠근다", ok: false }
+                ],
+                law: "화학반응기 폭주반응 시 비상 냉각·반응억제제 투입·안전밸브/파열판 정상 작동이 생명선이며, 안전밸브 전단 밸브 폐쇄는 대형 폭발의 주원인입니다."
+            },
+            {
+                badge: "🔋 [실제 재해 교훈] 리튬일차전지·금속분 화재 물 주수 금지 대응",
+                title: "전지 제조공장 건조실의 리튬(Li) 금속 및 전해액 취급 구역에서 연기와 불꽃이 발생했습니다!",
+                detail: "리튬은 제3류 금수성 물질로 물과 격렬히 반응하여 수소가스를 발생시킵니다.",
+                opts: [
+                    { text: "🪣 스프링클러·물소화기 사용을 차단하고 팽창질석·건조사·금속화재용(D급) 소화약제로 질식소화 및 인접 셀 열폭주 차단을 지휘한다", ok: true },
+                    { text: "🚒 옥내소화전 65mm 호스 2본을 동시에 연결해 리튬 더미에 집중 직사 주수한다", ok: false },
+                    { text: "🧯 이산화탄소(CO₂) 소화기를 집중 방사해 리튬과 이산화탄소의 환원 반응으로 불을 끈다", ok: false }
+                ],
+                law: "화성 일차전지 공장 화재 참사의 교훈: 리튬 등 금수성 금속 화재는 물·CO₂가 금물이며 D급 금속화재 소화약제(팽창질석·건조사) 및 열폭주 전이 차단이 핵심입니다."
+            },
+            {
+                badge: "🧪 [실제 재해 교훈] 폐수처리장 황화수소(H₂S) 질식 및 유증기 복합사고",
+                title: "화학공장 폐수 집수조 맨홀 내부 청소 중 산성 폐수와 황화물 폐수가 혼합되며 맹독성 황화수소(H₂S)가 발생해 작업자 1명이 쓰러졌습니다!",
+                detail: "동료 작업자가 보호구 없이 맨홀 안으로 뛰어내려 구조하려 하고 있습니다.",
+                opts: [
+                    { text: "🛑 맨홀 무단 진입을 즉시 제지하고 양압식 공기호흡기(SCBA)·송기마스크 착용 및 강제 배기 후 구명줄로 구조한다", ok: true },
+                    { text: "🏃 숨을 참고 30초 안에 맨홀로 뛰어내려 쓰러진 작업자를 들쳐 업고 나온다", ok: false },
+                    { text: "🧴 황화수소 냄새를 없애기 위해 맨홀 내부에 차아염소산나트륨(락스) 원액을 다량 부어 넣는다", ok: false }
+                ],
+                law: "밀폐공간 질식사고는 구조하러 들어간 2차 진입자까지 동반 사망하는 대표적 재해로, 반드시 공기호흡기 착용과 산소·유해가스 농도 측정 후 구조해야 합니다."
+            }
+        ];
+
+        function scenarioMajorAccident() {
+            if (state.usedAccidentIdx.length >= MAJOR_ACCIDENT_EVENTS.length) state.usedAccidentIdx = [];
+            const avail = MAJOR_ACCIDENT_EVENTS.map((_, i) => i).filter(i => !state.usedAccidentIdx.includes(i));
+            const idx = avail[randInt(0, avail.length - 1)];
+            state.usedAccidentIdx.push(idx);
+            const ev = MAJOR_ACCIDENT_EVENTS[idx];
+            const opts = shuffleArray(ev.opts);
+
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-black px-2.5 py-1 rounded-full">${ev.badge}</span>
+                    <h3 class="text-sm sm:text-base font-black text-white leading-snug">${ev.title}</h3>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left">${ev.detail}</p>
+                    <div class="space-y-2">
+                        ${opts.map(o => `<button onclick="resolveMajor(${o.ok}, '${ev.law.replace(/'/g, "\\'")}')" class="btn-game w-full bg-slate-800 hover:bg-rose-900/50 border border-slate-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs text-left leading-snug">${o.text}</button>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            window.resolveMajor = (ok, lawText) => {
+                if (ok) {
+                    const bonusMoney = 112000; // [밸런스] 전 140,000 → 후 112,000 (×0.8)
+                    const bonusTrust = 24; // [밸런스] 전 80 → 후 24 (×0.3)
+                    state.money += bonusMoney;
+                    state.trust += bonusTrust;
+                    state.riskGauge = Math.max(0, state.riskGauge - 18);
+                    const exp = gainExp(67); // [밸런스] 전 110 → 후 67 (×0.61)
+                    addLog(`🛡️ <b>[중대산업재해 원천 차단!]</b> 대형 폭발·누출 참사를 막아 특별 포상! (+${bonusMoney.toLocaleString()}원, 신뢰도 +${bonusTrust}, 위험도 -18%, EXP +${exp})`, "text-amber-300 font-bold");
+                    renderIdleScreen(`
+                        <div class="bg-amber-950/80 border border-amber-500/60 p-3.5 rounded-xl text-left text-xs space-y-1.5">
+                            <div class="font-black text-amber-300 text-sm">🛡️ 중대산업사고(PSM) 완벽 차단!</div>
+                            <div class="text-white font-bold">특별 포상: +${bonusMoney.toLocaleString()}원 / 신뢰도 +${bonusTrust} / 공정위험도 -18% / EXP +${exp}</div>
+                            <div class="text-slate-300 pt-1 border-t border-amber-800/60">📜 <b>사고 교훈·법령:</b> ${lawText}</div>
+                        </div>
+                    `);
+                } else {
+                    failInspection("중대재해 골든타임 대응 실패로 공장 전체 공정위험도가 폭증했습니다!", 23, 18);
+                }
+            };
+        }
+
+        // ==========================================
+        // 7. 교대 마감 (일일 수당 정산 + 중간 스카우트·공직 제안 + 기출 핵심 복습 퀴즈 14종)
+        // ==========================================
+        function triggerCareerOfferEvent(offer) {
+            state.seenOffers.push(offer.id);
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="${offer.badgeColor} border text-xs font-black px-3 py-1 rounded-full">${offer.category}</span>
+                    <h3 class="text-sm sm:text-base font-black text-white leading-snug">${offer.title}</h3>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left leading-relaxed">${offer.desc}</p>
+                    <div class="space-y-2">
+                        <button onclick="resolveCareerOffer('${offer.id}', true)" class="btn-game w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 px-3 rounded-xl text-xs text-left shadow-lg">${offer.acceptText}</button>
+                        <button onclick="resolveCareerOffer('${offer.id}', false)" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 px-3 rounded-xl text-xs text-left">🛡️ 정중히 거절하고 현 현장 지킴이 자리 수호 (신뢰도 +90, EXP +60)</button>
+                    </div>
+                </div>
+            `;
+
+            window.resolveCareerOffer = (offerId, accepted) => {
+                const target = CAREER_OFFERS.find(x => x.id === offerId);
+                if (accepted && target) {
+                    const summary = target.applyAccept(state);
+                    addLog(`📨 <b>[스카우트·공직 제안 수락!]</b> ${summary}`, "text-amber-300 font-bold");
+                } else {
+                    state.trust += 90;
+                    const exp = gainExp(60);
+                    addLog(`🛡️ <b>[현장 수호 결단!]</b> 외부 제안을 정중히 고사하고 현 사업장 안전을 지켰습니다! (신뢰도 +90, EXP +${exp})`, "text-sky-300 font-bold");
+                }
+                updateHUD();
+                renderIdleScreen();
+            };
+        }
+
+        function nextDay() {
+            if (state.gameEnded) return;
+            const wage = getDailyWage();
+            const cost = getDailyLivingCost();
+            const net = wage - cost;
+            state.money += net;
+
+            if (state.money < 0) {
+                state.debtDays++;
+                addLog(`💸 <b>[생활비 연체 경고!]</b> 일일 급여·수당(${wage.toLocaleString()}원) - 생활비(${cost.toLocaleString()}원) 적자로 잔고 부족! (연체 ${state.debtDays}/3일)`, "text-rose-400 font-bold");
+                if (state.debtDays >= 3) {
+                    triggerEnding('bad_bankrupt');
+                    return;
+                }
+            } else {
+                if (state.debtDays > 0) {
+                    addLog(`✅ 밀린 생활비 정산 완료! 연체 경고가 해제되었습니다.`, "text-emerald-400");
+                }
+                state.debtDays = 0;
+            }
+
+            state.riskGauge = Math.min(100, state.riskGauge + 5);
+            state.day++;
+            state.stamina = state.maxStamina;
+            state.auditsToday = 0; // [밸런스] 일일 감리 횟수 초기화
+            state.safetyToday = 0; // [밸런스] 일일 안전설비 정비 횟수 초기화
+
+            addLog(`📋 <b>[교대 마감]</b> 급여 +${wage.toLocaleString()}원 / 생활비 -${cost.toLocaleString()}원 (순수지 ${net >= 0 ? '+' : ''}${net.toLocaleString()}원), 공정위험도 +5% (${state.riskGauge}%)`, "text-sky-300");
+            updateHUD();
+            if (state.gameEnded) return;
+
+            // 조건을 만족하는 미경험 스카우트·이직·공직 영입 제안이 있으면 우선 발생
+            const eligibleOffer = CAREER_OFFERS.find(o => !state.seenOffers.includes(o.id) && o.cond(state));
+            if (eligibleOffer) {
+                triggerCareerOfferEvent(eligibleOffer);
+                return;
+            }
+
+            renderIdleScreen();
+        }
+
+        // ==========================================
+        // 8. 9종 멀티 엔딩 & 전용 SVG 일러스트
+        // ==========================================
+        function getEndingSvg(type) {
+            if (type === 'true_master_legend' || type === 'true_master') {
+                return `
+                <svg viewBox="0 0 400 170" class="w-full h-36 sm:h-44 rounded-xl border border-amber-400/60 bg-gradient-to-b from-amber-900 via-slate-900 to-slate-950">
+                    <circle cx="200" cy="48" r="72" fill="#fbbf24" opacity="0.22"/>
+                    <rect x="85" y="55" width="230" height="82" rx="6" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>
+                    <rect x="135" y="34" width="130" height="22" rx="4" fill="#b45309"/><text x="200" y="49" text-anchor="middle" font-size="10" fill="#fef08a" font-weight="bold">국가안전대진단 총괄수석</text>
+                    <circle cx="200" cy="84" r="14" fill="#fde68a"/><path d="M184 78 Q200 62 216 78 Z" fill="#f59e0b"/>
+                    <rect x="180" y="100" width="40" height="32" rx="6" fill="#1e3a8a"/>
+                    <text x="200" y="158" text-anchor="middle" font-size="11" fill="#fde047" font-weight="bold">화공안전기술사 · 대한민국 안전 정책 수장</text>
+                </svg>`;
+            }
+            if (type === 'cso_executive') {
+                return `
+                <svg viewBox="0 0 400 170" class="w-full h-36 sm:h-44 rounded-xl border border-sky-400/60 bg-gradient-to-b from-sky-900 via-indigo-950 to-slate-950">
+                    <rect x="95" y="32" width="210" height="106" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                    <rect x="130" y="44" width="140" height="20" rx="4" fill="#0284c7"/><text x="200" y="57" text-anchor="middle" font-size="10" fill="#ffffff" font-weight="bold">GLOBAL CHEM CSO</text>
+                    <circle cx="200" cy="88" r="14" fill="#fde68a"/><rect x="180" y="104" width="40" height="30" rx="6" fill="#1d4ed8"/>
+                    <text x="200" y="158" text-anchor="middle" font-size="11" fill="#7dd3fc" font-weight="bold">인턴에서 상무(CSO)까지 · 사내 승진 신화</text>
+                </svg>`;
+            }
+            if (type === 'hero_corp' || type === 'star_educator') {
+                return `
+                <svg viewBox="0 0 400 170" class="w-full h-36 sm:h-44 rounded-xl border border-emerald-400/50 bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-950">
+                    <rect x="110" y="36" width="180" height="102" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+                    <text x="200" y="64" text-anchor="middle" font-size="11" fill="#6ee7b7" font-weight="bold">ZERO ACCIDENT KOREA</text>
+                    <circle cx="200" cy="96" r="16" fill="#10b981" opacity="0.25" stroke="#34d399" stroke-width="2"/>
+                    <text x="200" y="101" text-anchor="middle" font-size="13" fill="#6ee7b7" font-weight="bold">✓</text>
+                    <text x="200" y="158" text-anchor="middle" font-size="11" fill="#6ee7b7" font-weight="bold">만 65세 정년 · 대한민국 위험물 안전의 전설</text>
+                </svg>`;
+            }
+            if (type === 'normal_manager' || type === 'age65_retire') {
+                return `
+                <svg viewBox="0 0 400 170" class="w-full h-36 sm:h-44 rounded-xl border border-sky-400/40 bg-gradient-to-b from-sky-950 to-slate-950">
+                    <circle cx="200" cy="76" r="15" fill="#fde68a"/><path d="M184 70 Q200 54 216 70 Z" fill="#eab308"/>
+                    <rect x="180" y="94" width="40" height="36" rx="8" fill="#0369a1"/>
+                    <text x="200" y="155" text-anchor="middle" font-size="11" fill="#7dd3fc" font-weight="bold">만 65세 무사고 정년퇴임 · 베테랑 안전관리자</text>
+                </svg>`;
+            }
+            return `
+            <svg viewBox="0 0 400 170" class="w-full h-36 sm:h-44 rounded-xl border border-rose-500/50 bg-gradient-to-b from-rose-950 to-slate-950">
+                <polygon points="200,24 252,110 148,110" fill="#f43f5e" opacity="0.3" stroke="#fb7185" stroke-width="2.5"/>
+                <text x="200" y="96" text-anchor="middle" font-size="40" fill="#fda4af" font-weight="bold">!</text>
+                <text x="200" y="148" text-anchor="middle" font-size="11" fill="#fda4af" font-weight="bold">GAME OVER · 불명예 퇴장</text>
+            </svg>`;
+        }
+
+        function triggerEnding(type, finalVal = 0) {
+            state.gameEnded = true;
+            clearSave(); // 엔딩이 확정되면 이어하기 기록을 지워 처음부터 시작하게 함
+            updateHUD();
+            const cert = CERT_LEVELS[state.certIdx];
+            const corp = CORP_RANKS[state.corpRankIdx];
+            const endings = {
+                true_master_legend: {
+                    badge: "👑 LEGEND TRUE ENDING",
+                    title: `국민 신뢰지지율 ${finalVal}% · 국가안전대진단 총괄수석 임기 완수!`,
+                    desc: "수습 보조원으로 시작해 화공안전기술사와 국가안전대진단 총괄수석까지 올라 대한민국의 위험물 안전법령을 선진국 수준으로 개혁했습니다. 단 한 건의 대형 재해도 허용하지 않은 불멸의 안전 영웅으로 기록됩니다."
+                },
+                true_master: {
+                    badge: "🎖️ TRUE ENDING",
+                    title: `원칙의 화공안전기술사 · 국가안전대진단 총괄수석 완수 (${finalVal}%)`,
+                    desc: "산업계의 거센 규제 완화 압력 속에서도 끝까지 과학적 안전원칙과 법령을 지켜내며 임기를 완수했습니다."
+                },
+                cso_executive: {
+                    badge: "🏢 EXECUTIVE TRUE ENDING",
+                    title: "인턴에서 상무(최고안전책임자·CSO)까지! 사내 승진 신화 달성",
+                    desc: "인턴 수습사원으로 입사해 사원·대리·과장·차장·부장을 거쳐 최고안전책임자(CSO) 임원 자리까지 올랐습니다. 재임 기간 전 사업장 무재해 기록을 세우며 영예롭게 정년퇴임합니다."
+                },
+                hero_corp: {
+                    badge: "🦅 HERO ENDING",
+                    title: "대한민국 1호 민간 공정안전(PSM) 컨설팅 그룹 회장",
+                    desc: "화공안전기술사 자격과 막대한 자본을 바탕으로 국내 최대 규모의 화학사고 예방·정밀안전진단 전문기업을 설립해 만 65세 명예롭게 은퇴합니다."
+                },
+                star_educator: {
+                    badge: "📺 STAR ENDING",
+                    title: "대한민국 위험물 자격증 일타강사 · 안전공학 명예교수",
+                    desc: "현장 실무와 기출 이론을 완벽히 꿰뚫는 명강의로 수만 명의 후배 위험물 안전관리자를 길러내며 박수 속에 정년퇴임합니다."
+                },
+                normal_manager: {
+                    badge: "🦺 NORMAL ENDING 1",
+                    title: `만 65세 무사고 정년퇴임: ${corp.title} (${cert.name})`,
+                    desc: "치열한 현장 순찰과 사내 안전관리로 일터의 무재해를 지켜내며 빚 없이 명예롭게 정년퇴임을 맞이했습니다."
+                },
+                age65_retire: {
+                    badge: "📋 NORMAL ENDING 2",
+                    title: `만 65세 정년퇴임 (${corp.title} · ${cert.name})`,
+                    desc: "큰 사고 없이 정년까지 현장을 지켰습니다. 다음 도전에서는 사내 승진과 상위 국가기술자격·국가안전 총괄수석에 도전해 보세요!"
+                },
+                bad_explosion: {
+                    badge: "💥 BAD ENDING 1",
+                    title: "공정위험도 100% 임계 돌파 · 중대산업사고 발생",
+                    desc: "위험물 성상 오판과 예방정비 소홀로 공정위험도가 100%에 도달해 대형 화재·폭발 사고가 발생했습니다."
+                },
+                bad_corrupt: {
+                    badge: "🚨 BAD ENDING 2",
+                    title: "이해충돌·사기업 유착으로 총괄수석 불명예 파면",
+                    desc: "임기 중 법안 개혁을 포기하고 피감기업 사외이사 내정을 수락한 사실이 폭로되어 파면당했습니다."
+                },
+                bad_dismissed: {
+                    badge: "💔 BAD ENDING 3",
+                    title: `국민 신뢰지지율 붕괴(${finalVal}%) 총괄수석 경질`,
+                    desc: "안전원칙을 저버린 결정으로 국민 신뢰지지율이 30% 미만으로 추락해 임기를 채우지 못하고 경질되었습니다."
+                },
+                bad_bankrupt: {
+                    badge: "🏚️ BAD ENDING 4",
+                    title: "생활비 3일 연속 연체 · 원룸 강제퇴거 파산",
+                    desc: "자격증 취득을 미루다 낮은 일당으로 생활비를 감당하지 못하고 3일 연속 연체로 파산했습니다."
+                }
+            };
+
+            const e = endings[type];
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md bg-slate-950 border-2 border-amber-500/60 p-4 rounded-2xl text-center space-y-3 shadow-2xl">
+                    <span class="bg-amber-500/20 text-amber-300 text-xs font-black px-3 py-1 rounded-full">${e.badge}</span>
+                    ${getEndingSvg(type)}
+                    <h2 class="text-base sm:text-lg font-black text-white">${e.title}</h2>
+                    <p class="text-xs text-slate-300 leading-relaxed text-left bg-slate-900 p-3 rounded-xl border border-slate-800">${e.desc}</p>
+                    <div class="grid grid-cols-3 gap-2 text-xs bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                        <div><div class="text-slate-400 text-[10px]">최종 직급/자격</div><div class="font-black text-amber-300">${corp.title} · ${cert.name}</div></div>
+                        <div><div class="text-slate-400 text-[10px]">안전 신뢰도</div><div class="font-black text-emerald-300">${state.trust.toLocaleString()}</div></div>
+                        <div><div class="text-slate-400 text-[10px]">물질 도감</div><div class="font-black text-purple-300">${Object.keys(state.dex).length}/${HAZMAT_MASTER.length}종</div></div>
+                    </div>
+                    <button onclick="location.reload()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">🔄 새 현장 배치받기</button>
+                </div>
+            `;
+        }
+
+        window.onload = function () {
+            if(hasSave()){
+                _savePaused = true; // 이어하기를 고르기 전에는 자동 저장이 기존 기록을 덮지 않도록
+                showStartScreen();
+            } else {
+                addLog("🦺 <b><위험물 전문가 키우기: 현장 안전지킴이></b> 시작! 만 22세 무자격 수습으로 시작해 화공안전기술사와 국가안전 총괄수석까지 성장하세요.", "text-amber-300 font-bold");
+                renderIdleScreen();
+            }
+        };
+    </script>
+</body>
+</html>
