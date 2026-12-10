@@ -23,6 +23,19 @@
 - 진행 상황은 브라우저 localStorage에만 저장되며 서버로 전송되지 않습니다.
 - 목표 밸런스: 최고 엔딩(LEGEND TRUE ENDING)이 은퇴 직전(DAY 85~87, 만 65세)에 간신히 도달하는 수준.
 
+## 광고 슬롯 (애드센스 배너 + H5 보상형)
+
+`pro-reporter-game`과 같은 방식의 광고 자리를 미리 심어 두었습니다. 승인 전에는 게임 플레이를 막지 않습니다.
+
+- **AD_CONFIG** (`index.html` 스크립트 안, 주석 `1-B. 광고 슬롯`)
+  - `adsenseClient: ''` → 애드센스 승인 후 `'ca-pub-1789929172356675'` 입력
+  - `adsenseSlots: { top: '', bottom: '' }` → 광고 단위(슬롯) ID 입력
+  - `h5Rewarded: true` → AdSense H5 보상형(`adBreak`) 훅 사용
+- **배너 슬롯**: `#ad-top`(패널 위)·`#ad-bottom`(패널 아래) — 56px 슬림 자리. `adsenseClient`·`adsenseSlots`가 비어 있으면 `웹 · 광고 자리(승인 전)` 플레이스홀더, 채우면 `adsbygoogle.js` + `<ins class="adsbygoogle">`를 동적 로드.
+- **보상형 훅**: `claimSponsor('exp'|'stamina'|'money')`가 `adBreak({ type: 'reward' })`를 거쳐 보상 지급. `adsenseClient`가 비어 있으면 광고 호출 없이 즉시 지급되고, 승인 후 광고가 없을 때만 8초 데모 시청 후 지급. `claimSponsor('donate')`(15만원 기부)는 광고와 무관.
+- **GA4**: `ad_reward_click`(`ad_status: pending|live`), `ad_impression`, `ad_reward_granted` 이벤트 전송.
+- 검증 기록·스크린샷: `evidence/` (`verify_ads.py`, `verify-ads-live.json`, `ads-desktop.png`, `ads-mobile-390.png`, `ads-desktop-bottom.png`).
+
 ## 운영 메모
 
 - `assets/tailwind.js`는 Tailwind Play CDN 스크립트를 저장소에 포함한 파일입니다(CDN 장애·차단 대비).
