@@ -55,11 +55,11 @@
       "label": "자격시험 퀴즈 — 위험물기능장·화공안전기술사 기출"
     },
     {
-      "src": "./screenshots/screenshot-03-dex-1920x1080.png",
+      "src": "./screenshots/screenshot-03-career-1920x1080.png",
       "sizes": "1920x1080",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "물질도감 — 제1~6류 대표 물질 수집"
+      "label": "자격·출마 — 위험물기능사부터 화공안전기술사·국가안전 총괄수석까지"
     }
   ],
   "prefer_related_applications": false

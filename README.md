@@ -42,3 +42,12 @@
 - GA4 `G-NTSP6HP2P4`로 방문·조회수를 집계합니다.
 - 개인정보처리방침·사이트 소개는 `mkkplus1-star.github.io` 루트 문서를 링크합니다.
 - GitHub Pages: `main` 브랜치 루트(`/`) 배포.
+
+## PWA · MS 스토어 출시 준비
+
+- `manifest.webmanifest` · `sw.js` · `icons/` · `privacy.html` — MS 스토어(PWA 게임) 등록용 자산. 라이브: https://mkkplus1-star.github.io/hazmat-expert-game/
+- `index.html` 의 PWA 배선(manifest 링크·서비스 워커 등록)은 `ms-store/inject_pwa.py` 가 마커 블록으로 삽입한다. 게임 본문은 건드리지 않으며 여러 번 실행해도 안전하다.
+- 아이콘·스토어 로고 재생성: `python3 ms-store/make_icons.py` (원본 아트를 코드로 그린다)
+- 스토어 스크린샷(1920×1080) 재생성: `python3 ms-store/shots.py` → `screenshots/`
+- MSIX 패키지: `bash ms-store/make-msix.sh` (PWABuilder 생성 API, Product Identity 입력값은 `ms-store/product-identity.md`)
+- 제출 진행 상황: `ms-store/STATUS.md`
