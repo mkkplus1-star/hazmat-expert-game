@@ -48,6 +48,15 @@
             footer button > span:last-child { font-size: 9px; white-space: nowrap; }
         }
     </style>
+<!-- PWA-STORE-HEAD:BEGIN (ms-store/inject_pwa.py 자동 삽입. 손으로 고치지 말 것) -->
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="위험물 전문가">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <!-- PWA-STORE-HEAD:END -->
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
 
@@ -2956,5 +2965,14 @@
             }
         };
     </script>
+    <!-- PWA-STORE:BEGIN (MS 스토어 PWA — 서비스 워커 등록, 자동 삽입) -->
+    <script>
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('./sw.js').catch(function () {});
+            });
+        }
+    </script>
+    <!-- PWA-STORE:END -->
 </body>
 </html>

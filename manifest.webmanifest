@@ -1,0 +1,66 @@
+{
+  "id": "./",
+  "name": "위험물 전문가 키우기: 현장 안전지킴이",
+  "short_name": "위험물 전문가",
+  "description": "위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·국가안전 총괄수석까지 키우는 위험물 안전관리 시뮬레이션 게임.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090e1a",
+  "theme_color": "#0f172a",
+  "categories": ["games", "education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/screenshot-01-main-1920x1080.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "현장 순찰 화면 — 위험물 현장 점검과 법령 판단"
+    },
+    {
+      "src": "./screenshots/screenshot-02-quiz-1920x1080.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "자격시험 퀴즈 — 위험물기능장·화공안전기술사 기출"
+    },
+    {
+      "src": "./screenshots/screenshot-03-dex-1920x1080.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "물질도감 — 제1~6류 대표 물질 수집"
+    }
+  ],
+  "prefer_related_applications": false
+}
