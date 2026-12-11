@@ -214,13 +214,14 @@
         ];
 
         const CORP_RANKS = [
-            { id: 0, title: '인턴 · 수습사원', bonusWage: 0, reqCert: 0, reqLv: 1, reqTrust: 0, reqInsp: 0 },
-            { id: 1, title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 1, reqLv: 2, reqTrust: 120, reqInsp: 3 },
-            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 4, reqTrust: 350, reqInsp: 8 },
-            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 7, reqTrust: 800, reqInsp: 14 },
-            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 9, reqTrust: 1400, reqInsp: 20 },
-            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 12, reqTrust: 2300, reqInsp: 28 },
-            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 14, reqTrust: 3600, reqInsp: 36 }
+            // [밸런스] 사내 진급은 자격증(그 자체에 신뢰도 조건이 있음)·레벨·현장 점검 횟수로만 판정한다 (중복 신뢰도 조건 제거)
+            { id: 0, title: '인턴 · 수습사원', bonusWage: 0, reqCert: 0, reqLv: 1, reqInsp: 0 },
+            { id: 1, title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 1, reqLv: 2, reqInsp: 3 },
+            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 4, reqInsp: 8 },
+            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 7, reqInsp: 14 },
+            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 9, reqInsp: 20 },
+            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 12, reqInsp: 28 },
+            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 14, reqInsp: 36 }
         ];
 
         // 중간 스카우트·이직·공직 영입 제안 9종
@@ -324,6 +325,7 @@
         let state = {
             day: 1,
             ageOffset: 0,
+            agedYears: 0, // [노화] 만 40세 이후 이미 반영한 햇수 (중복 감소 방지)
             level: 1,
             exp: 0,
             maxExp: 110,
@@ -341,6 +343,7 @@
             safetyToday: 0, // [밸런스] 추가: 일일 안전설비 정비 횟수 (2회/일 제한용)
             agencyTerms: 0,
             agencyLastFailed: false,
+            chiefOfferDay: 0, // 👑 총괄수석 임명 제안을 마지막으로 띄운 날 (보류 시 다음 날 재제안)
             gameEnded: false,
             upgrades: {
                 detector: 1,
@@ -370,6 +373,7 @@
             const d = loadSaveData();
             if(!d || !d.state) return false;
             state = Object.assign(state, d.state);
+            syncAging(state); // 이전 버전 저장본(agedYears 없음)도 저장 시점 나이까지 노화를 따라잡는다
             return true;
         }
         function continueGame(){
@@ -407,6 +411,42 @@
 
         function getCurrentAge() {
             return 22 + Math.floor((state.day - 1) / 2) + state.ageOffset;
+        }
+
+        // ----- [노화] 만 40세부터 1년마다 최대 체력이 줄어든다 (《프로신고러 키우기》와 동일 규칙) -----
+        const AGING_START_AGE = 40;
+        const AGING_PER_YEAR = 3;
+        const AGING_FLOOR = 90; // 하한선: 게임 내 최고 단일 체력 소모(총괄수석 검증 -70)를 항상 넘는 수준
+
+        function agingYearsFor(age) {
+            return Math.floor(Math.max(0, age - AGING_START_AGE));
+        }
+
+        // 상태 객체(s)에 노화를 반영한다. 이미 반영한 햇수(s.agedYears)는 다시 깎지 않는다.
+        function syncAging(s) {
+            const years = agingYearsFor(22 + Math.floor((s.day - 1) / 2) + (s.ageOffset || 0));
+            if (!(s.agedYears >= 0)) s.agedYears = 0;
+            if (s.agedYears > years) s.agedYears = years;
+            let lost = 0;
+            while (s.agedYears < years) {
+                s.agedYears += 1;
+                if (s.maxStamina > AGING_FLOOR) {
+                    const before = s.maxStamina;
+                    s.maxStamina = Math.max(AGING_FLOOR, s.maxStamina - AGING_PER_YEAR);
+                    lost += before - s.maxStamina;
+                }
+            }
+            if (lost > 0 && s.stamina > s.maxStamina) s.stamina = s.maxStamina;
+            return lost;
+        }
+
+        // 현재 상태에 노화를 적용하고, 줄어든 게 있으면 로그로 알린다.
+        function applyAging() {
+            const lost = syncAging(state);
+            if (lost > 0) {
+                addLog(`👴 <b>[노화]</b> 만 ${getCurrentAge()}세 — 나이를 먹어 최대 체력이 ${lost} 줄었습니다. (지금 최대 ${state.maxStamina} · 40세부터 매년 -${AGING_PER_YEAR} · 하한 ${AGING_FLOOR})`, "text-orange-300 font-bold");
+            }
+            return lost;
         }
 
         function getDailyWage() {
@@ -524,6 +564,7 @@
         function renderIdleScreen(extraHtml = "") {
             updateHUD();
             if (state.gameEnded) return;
+            if (maybeOfferChief()) return; // 👑 총괄수석 임명 제안이 도착하면 제안 화면을 먼저 보여준다
             const age = getCurrentAge();
             document.getElementById('game-stage').innerHTML = `
                 <div class="w-full max-w-md text-center space-y-4">
@@ -536,8 +577,11 @@
                     <div>
                         <h2 class="text-lg sm:text-xl font-black text-white">${getRankTitle()} (만 ${age}세)</h2>
                         <p class="text-xs text-slate-400 mt-1">현장 순찰로 위험물을 점검해 생계를 유지하고, 사내 승진과 상위 국가기술자격·국가 안전 수장에 도전하세요!</p>
+                        ${age >= AGING_START_AGE ? `<p class="text-[11px] text-orange-300/90 mt-1">👴 노화: 매년 최대 체력 -${AGING_PER_YEAR} (만 ${AGING_START_AGE}세부터)${state.maxStamina <= AGING_FLOOR ? ` · 하한 ${AGING_FLOOR} 도달` : ` · 하한 ${AGING_FLOOR}`}</p>` : ''}
                     </div>
                     ${state.riskGauge >= 65 ? `<div class="bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs p-2.5 rounded-xl font-bold">🚨 경고: 공장 공정위험도(${state.riskGauge}%)가 임계치(100%)에 근접했습니다! 현장 점검으로 위험도를 낮추세요!</div>` : ''}
+                    ${chiefEligible() && state.stamina < 70 ? `<div class="bg-rose-950/70 border border-amber-500/60 text-amber-200 text-xs p-2.5 rounded-xl font-bold">📨 대통령실 총괄수석 임명 제안 대기 중 — 체력 70 이상이 되면 제안이 도착합니다 (현재 ${state.stamina} / ${state.maxStamina})</div>` : ''}
+                    ${chiefEligible() && state.chiefOfferDay === state.day && state.stamina >= 70 ? `<div class="bg-slate-900 border border-amber-500/50 text-amber-200 text-xs p-2.5 rounded-xl font-bold">📨 총괄수석 임명 제안 보류 중 — 다음 날 다시 도착합니다</div>` : ''}
                     ${sponsorCardHtml()}
                     ${extraHtml}
                 </div>
@@ -1939,23 +1983,74 @@
             }
         };
 
+        // ==========================================
+        // 6-0. 👑 국가안전대진단 총괄수석 = 임명직 (선거·지원 없음, 요건 충족 시 대통령실 영입 제안)
+        //      - 예전의 '도전 ➔' 직접 버튼을 없애고, 요건(기술사·Lv.16·신뢰도·만 35세)을 갖추면
+        //        대통령실 인선위원회의 임명 제안이 대기실에 도착한다. 수락해야 인사청문회가 시작된다.
+        //      - 보류해도 막히지 않는다: 다음 날 다시 제안되고, 체력 70 미만이면 회복 후 도착한다.
+        // ==========================================
+        function chiefRequiredTrust() {
+            return 16000 + (state.agencyLastFailed ? 1000 : 0);
+        }
+        function chiefEligible() {
+            return state.certIdx === 4 && state.level >= 16 && state.trust >= chiefRequiredTrust() && getCurrentAge() >= 35;
+        }
+
+        function renderChiefOffer() {
+            document.getElementById('game-stage').innerHTML = `
+                <div class="w-full max-w-md space-y-3 text-center">
+                    <span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-black px-3 py-1 rounded-full">📨 대통령실 · 국가안전 인선위원회</span>
+                    <h3 class="text-sm sm:text-base font-black text-white leading-snug">대통령직속 국가안전대진단 총괄수석 임명 제안</h3>
+                    <p class="text-xs text-slate-300 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left leading-relaxed">화공안전기술사 자격과 현장 안전 신뢰도 ${state.trust.toLocaleString()}을 확인한 인선위원회가 <b>국가안전대진단 총괄수석(임명직)</b>으로 귀하를 지명했습니다. 선거가 아니라 대통령의 임명이며, 국회 인사청문회·임명 검증을 통과해야 취임합니다.</p>
+                    <div class="text-[11px] text-amber-200 bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-left">임명 검증: 4단계 인사청문회·국정과제 검증 · 체력 -70 (현재 체력 ${state.stamina} / ${state.maxStamina})</div>
+                    <div class="space-y-2">
+                        <button onclick="acceptChiefOffer()" class="btn-game w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 px-3 rounded-xl text-xs text-left shadow-lg">👑 임명 수락 · 인사청문회 진행 (체력 -70)</button>
+                        <button onclick="deferChiefOffer()" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 px-3 rounded-xl text-xs text-left">⏳ 지금은 보류 (요건 유지 · 다음 날 다시 제안)</button>
+                    </div>
+                </div>`;
+            window.acceptChiefOffer = () => {
+                if (state.gameEnded) return;
+                if (state.stamina < 70) {
+                    addLog(`📨 <b>[임명 제안 보류]</b> 체력이 70 미만이라 인사청문회를 진행할 수 없습니다. 체력을 회복하면 다시 제안됩니다.`, "text-orange-300 font-bold");
+                    renderIdleScreen();
+                    return;
+                }
+                addLog(`👑 <b>[총괄수석 임명 제안 수락]</b> 대통령실 인선위원회의 임명 제안을 수락해 인사청문회·임명 검증을 시작합니다.`, "text-amber-300 font-bold");
+                startSafetyChiefCampaign();
+            };
+            window.deferChiefOffer = () => {
+                addLog(`📨 <b>[임명 제안 보류]</b> 총괄수석 임명 제안을 보류했습니다. 요건이 유지되면 다음 날 다시 제안이 도착합니다.`, "text-slate-300 font-bold");
+                renderIdleScreen();
+            };
+        }
+
+        // 요건을 갖춘 뒤 대기실로 돌아올 때마다 확인 — 하루 한 번 제안, 체력 70 이상일 때만 도착
+        function maybeOfferChief() {
+            if (state.gameEnded || !chiefEligible()) return false;
+            if (state.chiefOfferDay === state.day) return false;
+            if (state.stamina < 70) return false;
+            state.chiefOfferDay = state.day;
+            renderChiefOffer();
+            return true;
+        }
+
         function openCareerModal() {
             const age = getCurrentAge();
             const dexCount = Object.keys(state.dex).length;
             const nextCertIdx = state.certIdx + 1;
             const certReqs = [
                 null,
-                { lv: 4, trust: 400, dex: 4, fee: 50000, title: "위험물기능사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 전 Lv.3/신뢰도 200 → 후 Lv.4/400,
-                { lv: 8, trust: 1000, dex: 7, fee: 120000, title: "위험물산업기사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 전 Lv.6/650 → 후 Lv.8/1,000,
-                { lv: 12, trust: 2200, dex: 10, fee: 250000, title: "위험물기능장 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 전 Lv.10/1,500 → 후 Lv.12/2,200,
-                { lv: 15, trust: 4000, dex: 12, fee: 500000, title: "화공안전기술사 (1차 3문항 ➔ 구술 3문항)" }, // [밸런스] 전 Lv.14/2,800 → 후 Lv.15/4,000
+                { lv: 4, trust: 200, dex: 4, fee: 50000, title: "위험물기능사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 신뢰도 400 → 200 (상향 전 수준으로 하향)
+                { lv: 8, trust: 650, dex: 7, fee: 120000, title: "위험물산업기사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 신뢰도 1,000 → 650
+                { lv: 12, trust: 1400, dex: 10, fee: 250000, title: "위험물기능장 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 신뢰도 2,200 → 1,400
+                { lv: 15, trust: 2600, dex: 12, fee: 500000, title: "화공안전기술사 (1차 3문항 ➔ 구술 3문항)" }, // [밸런스] 신뢰도 4,000 → 2,600
             ];
             const req = certReqs[nextCertIdx];
             const canExam = req && state.level >= req.lv && state.trust >= req.trust && dexCount >= req.dex && state.money >= req.fee && state.stamina >= 40;
 
             const nextCorpIdx = state.corpRankIdx + 1;
             const nextCorp = CORP_RANKS[nextCorpIdx];
-            const canPromote = nextCorp && state.certIdx >= nextCorp.reqCert && state.level >= nextCorp.reqLv && state.trust >= nextCorp.reqTrust && state.inspectionsDone >= nextCorp.reqInsp && state.stamina >= 35;
+            const canPromote = nextCorp && state.certIdx >= nextCorp.reqCert && state.level >= nextCorp.reqLv && state.inspectionsDone >= nextCorp.reqInsp && state.stamina >= 35;
 
             const canAudit = state.certIdx >= 1 && state.stamina >= 35;
 
@@ -1966,7 +2061,6 @@
 
             const presPenaltyTrust = state.agencyLastFailed ? 1000 : 0;
             const requiredPresTrust = 16000 + presPenaltyTrust; // [밸런스] P5: 전 17,250 → 후 16,000
-            const canPresChief = state.certIdx === 4 && state.level >= 16 && state.trust >= requiredPresTrust && age >= 35 && state.stamina >= 70; // [밸런스] 전 Lv.15 → 후 Lv.16
 
             document.getElementById('game-stage').innerHTML = `
                 <div class="w-full max-w-md space-y-2.5">
@@ -1979,7 +2073,7 @@
                         <button onclick="startCorpPromotion(${nextCorpIdx})" ${!canPromote ? 'disabled' : ''} class="btn-game w-full bg-sky-950 hover:bg-sky-900 border border-sky-500/60 p-3 rounded-xl text-left flex justify-between items-center">
                             <div>
                                 <div class="text-sm font-black text-sky-300">🏢 사내 인사승진 심사: ${nextCorp.title}</div>
-                                <div class="text-[11px] text-sky-100/80">조건: ${CERT_LEVELS[nextCorp.reqCert].name} · Lv.${nextCorp.reqLv} · 신뢰도 ${nextCorp.reqTrust.toLocaleString()} · 점검 ${state.inspectionsDone}/${nextCorp.reqInsp}회 | 체력 -35</div>
+                                <div class="text-[11px] text-sky-100/80">조건: ${CERT_LEVELS[nextCorp.reqCert].name} · Lv.${nextCorp.reqLv} · 점검 ${state.inspectionsDone}/${nextCorp.reqInsp}회 | 체력 -35</div>
                             </div>
                             <span class="text-xs font-black text-sky-300 shrink-0 ml-2">${canPromote ? '승진심사 ➔' : '조건미달'}</span>
                         </button>
@@ -2019,13 +2113,12 @@
                         <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canAgency ? '출마 ➔' : '조건미달'}</span>
                     </button>
 
-                    <button onclick="startSafetyChiefCampaign()" ${!canPresChief ? 'disabled' : ''} class="btn-game w-full bg-rose-950 hover:bg-rose-900 border ${state.agencyLastFailed ? 'border-rose-500' : 'border-amber-500'} p-3 rounded-xl text-left flex justify-between items-center">
-                        <div>
-                            <div class="text-sm font-black text-amber-300">👑 대통령직속 국가안전대진단 총괄수석 임명 검증</div>
-                            <div class="text-[11px] ${state.agencyLastFailed ? 'text-rose-300' : 'text-amber-200'}">조건: 화공안전기술사 · Lv.16 · 신뢰도 ${requiredPresTrust.toLocaleString()} · 만 35세 이상 | 체력 -70</div>
-                        </div>
-                        <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canPresChief ? '도전 ➔' : (age < 35 ? '만 35세 필요' : '조건미달')}</span>
-                    </button>
+                    <div class="bg-rose-950/70 border ${state.agencyLastFailed ? 'border-rose-500' : 'border-amber-500/60'} p-3 rounded-xl text-left space-y-1">
+                        <div class="text-sm font-black text-amber-300">👑 대통령직속 국가안전대진단 총괄수석 <span class="text-[10px] font-bold text-slate-400">· 임명직(선거 없음)</span></div>
+                        <div class="text-[11px] text-amber-200/85">영입 조건: 화공안전기술사 · Lv.16 · 신뢰도 ${requiredPresTrust.toLocaleString()} · 만 35세 이상</div>
+                        <div class="text-[11px] text-slate-400">요건을 갖추면 대통령실 인선위원회의 <b>임명 제안</b>이 도착합니다. 수락하면 인사청문회·임명 검증(체력 -70)을 거쳐 취임합니다.</div>
+                        <div class="text-[11px] font-bold ${chiefEligible() ? 'text-emerald-300' : 'text-slate-500'}">${chiefEligible() ? (state.stamina >= 70 ? '📨 조건 충족 — 대기실(메인 화면)에서 임명 제안을 확인·수락할 수 있습니다' : '⏳ 조건 충족 — 체력 70 이상이 되면 임명 제안이 도착합니다') : '아직 요건 미충족'}</div>
+                    </div>
                 </div>
             `;
         }
@@ -2207,8 +2300,8 @@
                 document.getElementById('game-stage').innerHTML = `
                     <div class="w-full max-w-md space-y-3 text-center">
                         <div class="flex justify-between items-center bg-sky-950/90 border border-sky-500/50 px-3 py-1.5 rounded-full text-xs">
-                            <span class="font-black text-sky-300">🏢 사내 승진심사: ${targetRank.title} (${step + 1}/2)</span>
-                            <span class="font-black text-emerald-300">평가: ${score} / ${step} (2/2 만점 승진)</span>
+                            <span class="font-black text-sky-300">🏢 사내 승진심사: ${targetRank.title} (${step + 1}/${questions.length})</span>
+                            <span class="font-black text-emerald-300">평가: ${score} / ${step} (${questions.length}/${questions.length} 만점 승진)</span>
                         </div>
                         <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
                         <div class="space-y-2">
@@ -2223,7 +2316,7 @@
                 step++;
                 if (step < questions.length) {
                     renderPromoStep();
-                } else if (score === 2) {
+                } else if (score === questions.length) { // [버그수정] 문항 3개인데 합격선이 2로 남아 만점(3/3)이 오히려 보류되던 문제
                     state.corpRankIdx = targetRankIdx;
                     const bonusMoney = 60000 * targetRankIdx; // [밸런스] 전 100,000×직급 → 후 60,000×직급
                     const bonusTrust = 50 * targetRankIdx; // [밸런스] 전 120×직급 → 후 50×직급
@@ -2240,10 +2333,10 @@
                     `);
                 } else {
                     state.trust = Math.max(0, state.trust - 50);
-                    addLog(`📋 <b>[${targetRank.title} 승진심사 보류 (${score}/2)]</b> 인사위원회 평가 미달로 승진이 보류되었습니다. (신뢰도 -50)`, "text-rose-400 font-bold");
+                    addLog(`📋 <b>[${targetRank.title} 승진심사 보류 (${score}/${questions.length})]</b> 인사위원회 평가 미달로 승진이 보류되었습니다. (신뢰도 -50)`, "text-rose-400 font-bold");
                     renderIdleScreen(`
                         <div class="bg-rose-950/80 border border-rose-500/60 p-3.5 rounded-xl text-left text-xs space-y-1">
-                            <div class="font-black text-rose-300">📋 사내 승진심사 보류 (${score}/2 통과)</div>
+                            <div class="font-black text-rose-300">📋 사내 승진심사 보류 (${score}/${questions.length} 통과)</div>
                             <div class="text-slate-300">현장 안전 원칙과 법령 판단력 보완 후 다음 인사심사에 재도전하세요!</div>
                         </div>
                     `);
@@ -2805,6 +2898,7 @@
 
             state.riskGauge = Math.min(100, state.riskGauge + 5);
             state.day++;
+            applyAging(); // [노화] 만 40세부터 1년(2일)마다 최대 체력 -3, 체력은 새 최대치까지 회복
             state.stamina = state.maxStamina;
             state.auditsToday = 0; // [밸런스] 일일 감리 횟수 초기화
             state.safetyToday = 0; // [밸런스] 일일 안전설비 정비 횟수 초기화
