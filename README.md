@@ -6,8 +6,8 @@
 
 - 라이브: https://mkkplus1-star.github.io/hazmat-expert-game/
 - 자격증 CBT 연계: https://mkkplus1-star.github.io/chem-cert-cbt/
-- 원본 제작: Gemini로 만든 단일 HTML(`밸런스수정-v2`) → 이 저장소에서 메타태그·GA4·하단 안내 링크만 추가
-  (게임 로직·문항·밸런스 수치는 원본 그대로)
+- 원본 제작: Gemini로 만든 단일 HTML(`밸런스수정-v2`) → 이 저장소에서 메타태그·GA4·하단 안내 링크를 추가하고,
+  이후 밸런스 조정(2026-12-12)과 문제 풀 확대(2026-12-12)를 반영했습니다.
 
 ## 게임 구성
 
