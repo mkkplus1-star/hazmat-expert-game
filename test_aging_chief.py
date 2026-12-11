@@ -12,7 +12,10 @@
  5. 보류하면 다음 날 다시 제안, 수락하면 인사청문회 4단계 → 엔딩
  6. 사내 진급에 신뢰도 조건 없음(자격·레벨·점검 횟수만), 승진심사는 3/3 만점 통과
  7. 자격시험 신뢰도 요구: 200 / 650 / 1,400 / 2,600
+ 8. 총괄수석 임명 요건 신뢰도 14,000 (13,999 불가 · 임기 실패 패널티 포함 시 15,000 · 모달 표시도 일치)
+ 9. 자격시험 하루 1회: 응시하면 같은 날 2회차 불가('오늘 응시 완료'·disabled), nextDay() 후 재응시 가능, 구 저장본 호환
 """
+import json
 import pathlib
 import re
 import sys
@@ -34,6 +37,12 @@ def check(cond, label, extra=''):
         print("  ✗ %s%s" % (label, (' — ' + extra) if extra else ''))
 
 
+def btn(ctx, prefix):
+    """현재 화면에서 onclick 이 prefix 로 시작하는 버튼의 {onc, disabled} (없으면 None)."""
+    raw = ctx.eval("JSON.stringify(btnAttr(%s))" % json.dumps(prefix))
+    return None if raw in (None, 'null') else json.loads(raw)
+
+
 JS = r"""
 function stage(){ return document.getElementById('game-stage').innerHTML; }
 function idleText(){ renderIdleScreen(); return stage(); }
@@ -51,6 +60,14 @@ function clickBestOk(){
   }
   if (best) eval(best);
   return !!best;
+}
+function btnAttr(prefix){
+  var html = stage(), re = /<button\b([^>]*)>/g, m;
+  while ((m = re.exec(html))) {
+    var a = m[1], onc = (a.match(/onclick="([^"]*)"/) || [])[1] || '';
+    if (onc.indexOf(prefix) === 0) return { onc: onc, disabled: /\sdisabled(\s|$)/.test(a) || /disabled=""/.test(a) };
+  }
+  return null;
 }
 function clickBestChief(){
   var html = stage(), re = /<button[^>]*onclick="([^"]*answerChief[^"]*)"[^>]*>/g, m, best = null, bv = -1e9;
@@ -101,7 +118,7 @@ def main():
     check(ctx.eval("state.maxStamina") == 90, "160 → 90(하한)", str(ctx.eval("state.maxStamina")))
 
     print("[3] 총괄수석 = 임명직 (직접 도전 버튼 없음)")
-    ctx.eval("reset({day:31, certIdx:4, level:16, trust:16000, maxStamina:150, stamina:150});")  # 만 37세
+    ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:150});")  # 만 37세
     ctx.eval("openCareerModal();")
     modal = ctx.eval("stage()")
     check('도전 ➔' not in modal and 'startSafetyChiefCampaign' not in modal, "자격·공직 모달에 직접 도전 버튼 없음")
@@ -109,7 +126,7 @@ def main():
     check(ctx.eval("chiefEligible()") is True, "요건 충족 판정 true")
 
     print("[4] 대기실 임명 제안 / 체력 부족 시 대기")
-    ctx.eval("reset({day:31, certIdx:4, level:16, trust:16000, maxStamina:150, stamina:40});")
+    ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:40});")
     txt = ctx.eval("idleText()")
     check('acceptChiefOffer' not in txt and '체력 70 이상이 되면' in txt, "체력 70 미만 → 제안 대신 대기 안내")
     ctx.eval("state.stamina = 120;")
@@ -153,6 +170,60 @@ def main():
     m = re.search(r'const certReqs = \[(.*?)\];', src, re.S)
     trusts = re.findall(r'trust: (\d+)', m.group(1))
     check(trusts == ['200', '650', '1400', '2600'], "기능사 200 · 산업기사 650 · 기능장 1,400 · 기술사 2,600", str(trusts))
+
+    print("[8] 총괄수석 임명 요건 신뢰도 14,000")
+    ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:150});")
+    check(ctx.eval("chiefRequiredTrust()") == 14000, "요건 신뢰도 14,000", str(ctx.eval("chiefRequiredTrust()")))
+    check(ctx.eval("chiefEligible()") is True, "신뢰도 14,000 → 요건 충족")
+    ctx.eval("state.trust = 13999;")
+    check(ctx.eval("chiefEligible()") is False, "신뢰도 13,999 → 미충족(경계값)")
+    ctx.eval("state.trust = 14000; state.agencyLastFailed = true;")
+    check(ctx.eval("chiefRequiredTrust()") == 15000, "원장 임기 실패 패널티 +1,000 반영해 15,000", str(ctx.eval("chiefRequiredTrust()")))
+    check(ctx.eval("chiefEligible()") is False, "패널티 중에는 14,000으로 부족")
+    ctx.eval("state.agencyLastFailed = false; openCareerModal();")
+    modal = ctx.eval("stage()")
+    check('신뢰도 14,000' in modal or '신뢰도 14000' in modal, "자격·공직 모달 표시도 14,000으로 일치")
+    check('16,000' not in modal and '신뢰도 16000' not in modal, "모달에 16,000 잔재 없음")
+    ctx.eval("renderIdleScreen();")
+    check('acceptChiefOffer' in ctx.eval("stage()"), "대기실 임명 제안도 신뢰도 14,000에서 도착")
+
+    print("[9] 자격시험 하루 1회 제한")
+    ctx.eval("reset({day:5, certIdx:0, level:4, trust:200, money:200000, stamina:100, "
+             "dex:{a:1,b:1,c:1,d:1}});")
+    ctx.eval("openCareerModal();")
+    b = btn(ctx, 'startCertExam(')
+    check(bool(b) and b['disabled'] is False, "조건 충족 · 오늘 미응시 → 응시 버튼 활성")
+    ctx.eval("startCertExam(1, 50000);")
+    check(ctx.eval("state.examToday") == 1, "응시 시작 시 examToday 1", str(ctx.eval("state.examToday")))
+    check(ctx.eval("state.stamina") == 60 and ctx.eval("state.money") == 150000, "체력 -40 · 응시료 50,000원 차감")
+    ctx.eval("openCareerModal();")
+    b2 = btn(ctx, 'startCertExam(')
+    check(bool(b2) and b2['disabled'] is True, "같은 날 2회차 버튼 disabled")
+    modal = ctx.eval("stage()")
+    check('오늘 응시 완료' in modal and '하루 1회' in modal, "'오늘 응시 완료' 안내 표시")
+    money_before = ctx.eval("state.money")
+    stam_before = ctx.eval("state.stamina")
+    ctx.eval("startCertExam(1, 50000);")
+    check(ctx.eval("state.examToday") == 1, "함수 직접 호출도 2회차 차단(examToday 유지)", str(ctx.eval("state.examToday")))
+    check(ctx.eval("state.money") == money_before and ctx.eval("state.stamina") == stam_before, "2회차 차단 시 응시료·체력 재차감 없음")
+    loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
+    check('응시 한도' in loghtml, "차단 로그 출력")
+    ctx.eval("nextDay();")
+    check(ctx.eval("state.examToday") == 0, "nextDay() → examToday 초기화")
+    ctx.eval("openCareerModal();")
+    b3 = btn(ctx, 'startCertExam(')
+    check(bool(b3) and b3['disabled'] is False, "다음 날 다시 응시 가능")
+
+    print("[10] 구 저장본(examToday 없음) 호환")
+    ctx.eval("reset({day:12, certIdx:1, level:6, trust:800, money:300000, stamina:100}); delete state.examToday;")
+    ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: state}));")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    check(ctx.eval("restoreSave()") is True, "복구 성공")
+    check(ctx.eval("state.examToday") == 0, "examToday 없는 저장본 → 0으로 복구", str(ctx.eval("state.examToday")))
+    ctx.eval("state.examToday = 1; saveGame();")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    ctx.eval("restoreSave();")
+    check(ctx.eval("state.examToday") == 1, "응시 기록도 저장·복구(새로고침해도 하루 1회 유지)", str(ctx.eval("state.examToday")))
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1

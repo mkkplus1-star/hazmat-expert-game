@@ -12,7 +12,7 @@
 같은 시드라도 100% 런과 난수 흐름이 달라진다.
 
 플레이 정책(90% 정답률의 '능숙한 플레이어')
-  · 하루: (장비 구매) → 총괄수석 검증 → 자격시험 → 사내승진 → 기술원장 선출·임기
+  · 하루: (장비 구매) → 총괄수석 검증 → 자격시험(1회/일) → 사내승진 → 기술원장 선출·임기
           → 외부 안감리(1회/일) → 현장 순찰(체력 35) 순으로 조건이 되면 실행, 체력이 모자라면 하루 마감
   · 조건 충족 여부는 openCareerModal() 이 그린 버튼의 disabled 속성으로 판정한다(게임 규칙 그대로)
   · 스카우트·공직 제안은 수락, 도감 마일스톤 보상은 수령, 위험도 ≥55면 안전설비 정비(자금 여유 시)
@@ -215,7 +215,7 @@ function dayActions(){
       doSafetyAction('purging'); S.safety++; continue;
     }
     if (tryChief()) continue;
-    if (examsToday < 2 && tryExam()) { examsToday++; continue; }
+    if (examsToday < 1 && tryExam()) { examsToday++; continue; } // [밸런스] 자격시험 1일 1회(게임 규칙과 동일)
     if (promosToday < 1 && tryPromote()) { promosToday++; continue; }
     if (tryAgency()) continue;
     if (state.auditsToday < 1 && tryAudit()) continue;

@@ -341,6 +341,7 @@
             auditsDone: 0,
             auditsToday: 0, // [밸런스] 추가: 일일 외부감리 횟수 (1회/일 제한용)
             safetyToday: 0, // [밸런스] 추가: 일일 안전설비 정비 횟수 (2회/일 제한용)
+            examToday: 0, // [밸런스] 추가: 오늘 자격시험 응시 횟수 (1회/일 제한용 · nextDay()에서 초기화)
             agencyTerms: 0,
             agencyLastFailed: false,
             chiefOfferDay: 0, // 👑 총괄수석 임명 제안을 마지막으로 띄운 날 (보류 시 다음 날 재제안)
@@ -373,6 +374,7 @@
             const d = loadSaveData();
             if(!d || !d.state) return false;
             state = Object.assign(state, d.state);
+            if (!(state.examToday >= 0)) state.examToday = 0; // 이전 버전 저장본(examToday 없음) 호환
             syncAging(state); // 이전 버전 저장본(agedYears 없음)도 저장 시점 나이까지 노화를 따라잡는다
             return true;
         }
@@ -1990,7 +1992,7 @@
         //      - 보류해도 막히지 않는다: 다음 날 다시 제안되고, 체력 70 미만이면 회복 후 도착한다.
         // ==========================================
         function chiefRequiredTrust() {
-            return 16000 + (state.agencyLastFailed ? 1000 : 0);
+            return 14000 + (state.agencyLastFailed ? 1000 : 0); // [밸런스] 14,000: 전 16,000 → 후 14,000 (90% 시뮬 도달률 3.3% → 13.3%)
         }
         function chiefEligible() {
             return state.certIdx === 4 && state.level >= 16 && state.trust >= chiefRequiredTrust() && getCurrentAge() >= 35;
@@ -2046,7 +2048,8 @@
                 { lv: 15, trust: 2600, dex: 12, fee: 500000, title: "화공안전기술사 (1차 3문항 ➔ 구술 3문항)" }, // [밸런스] 신뢰도 4,000 → 2,600
             ];
             const req = certReqs[nextCertIdx];
-            const canExam = req && state.level >= req.lv && state.trust >= req.trust && dexCount >= req.dex && state.money >= req.fee && state.stamina >= 40;
+            const examDoneToday = state.examToday >= 1; // [밸런스] 자격시험은 하루(턴) 1회 — 응시하면 합격·불합격과 무관하게 그날은 끝
+            const canExam = req && !examDoneToday && state.level >= req.lv && state.trust >= req.trust && dexCount >= req.dex && state.money >= req.fee && state.stamina >= 40;
 
             const nextCorpIdx = state.corpRankIdx + 1;
             const nextCorp = CORP_RANKS[nextCorpIdx];
@@ -2059,8 +2062,7 @@
             const requiredAgencyTrust = 3000 + state.agencyTerms * 800 + agencyPenaltyTrust; // [밸런스] 전 2,500+600×연임 → 후 3,000+800×연임
             const canAgency = state.certIdx >= 3 && state.level >= 12 && state.trust >= requiredAgencyTrust && state.stamina >= 50; // [밸런스] 전 Lv.11 → 후 Lv.12
 
-            const presPenaltyTrust = state.agencyLastFailed ? 1000 : 0;
-            const requiredPresTrust = 16000 + presPenaltyTrust; // [밸런스] P5: 전 17,250 → 후 16,000
+            const requiredPresTrust = chiefRequiredTrust(); // 👑 임명 요건은 chiefRequiredTrust() 한 곳에서만 정한다(표시·판정 불일치 방지)
 
             document.getElementById('game-stage').innerHTML = `
                 <div class="w-full max-w-md space-y-2.5">
@@ -2087,10 +2089,11 @@
                         <button onclick="startCertExam(${nextCertIdx}, ${req.fee})" ${!canExam ? 'disabled' : ''} class="btn-game w-full bg-amber-950 hover:bg-amber-900 border border-amber-500/60 p-3 rounded-xl text-left flex justify-between items-center">
                             <div>
                                 <div class="text-sm font-black text-amber-300">📜 ${req.title}</div>
-                                <div class="text-[11px] text-amber-100/80">조건: Lv.${req.lv} · 신뢰도 ${req.trust.toLocaleString()} · 도감 ${req.dex}종 (${dexCount}/${req.dex}) · 응시료 ${req.fee.toLocaleString()}원 · 체력 -40</div>
+                                <div class="text-[11px] text-amber-100/80">조건: Lv.${req.lv} · 신뢰도 ${req.trust.toLocaleString()} · 도감 ${req.dex}종 (${dexCount}/${req.dex}) · 응시료 ${req.fee.toLocaleString()}원 · 체력 -40 · 1일 1회</div>
                             </div>
-                            <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canExam ? '응시 ➔' : '조건미달'}</span>
+                            <span class="text-xs font-black ${examDoneToday ? 'text-slate-400' : 'text-amber-300'} shrink-0 ml-2">${examDoneToday ? '오늘 응시 완료' : (canExam ? '응시 ➔' : '조건미달')}</span>
                         </button>
+                        ${examDoneToday ? `<div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left">🕛 오늘 자격시험은 이미 응시했습니다. 시험은 하루 1회만 볼 수 있고, <b>교대마감</b> 후 다음 날 다시 응시할 수 있습니다.</div>` : ''}
                     ` : `
                         <div class="bg-emerald-950/70 border border-emerald-500/50 p-2.5 rounded-xl text-xs text-emerald-200 font-bold text-center">
                             👑 최고 등급 국가기술자격 [화공안전기술사] 취득 완료!
@@ -2347,10 +2350,17 @@
         }
 
         function startCertExam(targetCertIdx, fee) {
+            if (state.examToday >= 1) { // [밸런스] 자격시험 1일 1회 — 버튼 비활성화를 우회해도 막힌다
+                addLog(`🕛 <b>[응시 한도]</b> 자격시험은 하루 1회만 응시할 수 있습니다. 교대마감으로 하루를 넘기면 다시 응시할 수 있습니다.`, "text-slate-400");
+                renderIdleScreen();
+                return;
+            }
             if (state.stamina < 40 || state.money < fee) return;
             state.stamina -= 40;
             state.money -= fee;
+            state.examToday = (state.examToday || 0) + 1; // 응시 시작 시 소모(합격·불합격 무관)
             updateHUD();
+            saveGame(); // 시험 도중 새로고침해도 '오늘 응시 완료'가 유지되도록 즉시 저장
 
             const bank = EXAM_BANKS[targetCertIdx];
             const wQs = shuffleArray(bank.written);
@@ -2902,6 +2912,7 @@
             state.stamina = state.maxStamina;
             state.auditsToday = 0; // [밸런스] 일일 감리 횟수 초기화
             state.safetyToday = 0; // [밸런스] 일일 안전설비 정비 횟수 초기화
+            state.examToday = 0; // [밸런스] 일일 자격시험 응시 횟수 초기화
 
             addLog(`📋 <b>[교대 마감]</b> 급여 +${wage.toLocaleString()}원 / 생활비 -${cost.toLocaleString()}원 (순수지 ${net >= 0 ? '+' : ''}${net.toLocaleString()}원), 공정위험도 +5% (${state.riskGauge}%)`, "text-sky-300");
             updateHUD();
