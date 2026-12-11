@@ -2062,8 +2062,6 @@
             const requiredAgencyTrust = 3000 + state.agencyTerms * 800 + agencyPenaltyTrust; // [밸런스] 전 2,500+600×연임 → 후 3,000+800×연임
             const canAgency = state.certIdx >= 3 && state.level >= 12 && state.trust >= requiredAgencyTrust && state.stamina >= 50; // [밸런스] 전 Lv.11 → 후 Lv.12
 
-            const requiredPresTrust = chiefRequiredTrust(); // 👑 임명 요건은 chiefRequiredTrust() 한 곳에서만 정한다(표시·판정 불일치 방지)
-
             document.getElementById('game-stage').innerHTML = `
                 <div class="w-full max-w-md space-y-2.5">
                     <div class="flex items-center justify-between">
@@ -2115,13 +2113,6 @@
                         </div>
                         <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canAgency ? '출마 ➔' : '조건미달'}</span>
                     </button>
-
-                    <div class="bg-rose-950/70 border ${state.agencyLastFailed ? 'border-rose-500' : 'border-amber-500/60'} p-3 rounded-xl text-left space-y-1">
-                        <div class="text-sm font-black text-amber-300">👑 대통령직속 국가안전대진단 총괄수석 <span class="text-[10px] font-bold text-slate-400">· 임명직(선거 없음)</span></div>
-                        <div class="text-[11px] text-amber-200/85">영입 조건: 화공안전기술사 · Lv.16 · 신뢰도 ${requiredPresTrust.toLocaleString()} · 만 35세 이상</div>
-                        <div class="text-[11px] text-slate-400">요건을 갖추면 대통령실 인선위원회의 <b>임명 제안</b>이 도착합니다. 수락하면 인사청문회·임명 검증(체력 -70)을 거쳐 취임합니다.</div>
-                        <div class="text-[11px] font-bold ${chiefEligible() ? 'text-emerald-300' : 'text-slate-500'}">${chiefEligible() ? (state.stamina >= 70 ? '📨 조건 충족 — 대기실(메인 화면)에서 임명 제안을 확인·수락할 수 있습니다' : '⏳ 조건 충족 — 체력 70 이상이 되면 임명 제안이 도착합니다') : '아직 요건 미충족'}</div>
-                    </div>
                 </div>
             `;
         }

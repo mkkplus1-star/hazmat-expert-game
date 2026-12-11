@@ -7,7 +7,8 @@
 확인 항목
  1. 만 40세부터 2일(1년)마다 최대 체력 -3, 하한 90, 로그·대기실 안내 표시
  2. 이전 저장본(agedYears 없음) 복구 시 저장 시점 나이까지 노화 따라잡기(중복 감소 없음)
- 3. 총괄수석(임명직): 요건 충족 → 대기실에 '임명 제안'만 뜸(직접 도전 버튼 없음)
+ 3. 총괄수석(임명직)은 히든 시나리오: 요건을 갖춰도 자격·공직 모달 목록에는 노출되지 않고,
+    대기실에 '임명 제안'이 도착하는 순간에만 등장한다(직접 도전 버튼 없음)
  4. 체력 70 미만이면 제안 대신 대기 안내, 체력 회복 후 제안 도착
  5. 보류하면 다음 날 다시 제안, 수락하면 인사청문회 4단계 → 엔딩
  6. 사내 진급에 신뢰도 조건 없음(자격·레벨·점검 횟수만), 승진심사는 3/3 만점 통과
@@ -117,13 +118,25 @@ def main():
     check(ctx.eval("state.agedYears") == 25, "만 65세까지 25년 노화 따라잡기", str(ctx.eval("state.agedYears")))
     check(ctx.eval("state.maxStamina") == 90, "160 → 90(하한)", str(ctx.eval("state.maxStamina")))
 
-    print("[3] 총괄수석 = 임명직 (직접 도전 버튼 없음)")
+    print("[3] 총괄수석 = 히든 시나리오 (모달 목록 비노출)")
     ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:150});")  # 만 37세
     ctx.eval("openCareerModal();")
     modal = ctx.eval("stage()")
     check('도전 ➔' not in modal and 'startSafetyChiefCampaign' not in modal, "자격·공직 모달에 직접 도전 버튼 없음")
-    check('임명직' in modal and '임명 제안' in modal, "모달에는 임명직 안내만")
+    check('총괄수석' not in modal, "요건 충족 상태에서도 모달 목록에 총괄수석 항목 없음", modal.count('총괄수석'))
+    check('임명직' not in modal and '인선위원회' not in modal and '요건 미충족' not in modal, "임명직·안내 문구 흔적 없음")
     check(ctx.eval("chiefEligible()") is True, "요건 충족 판정 true")
+    ctx.eval("reset({day:5, certIdx:0, level:2, trust:0, maxStamina:100, stamina:100});")
+    ctx.eval("openCareerModal();")
+    modal_low = ctx.eval("stage()")
+    check('총괄수석' not in modal_low, "요건 미충족 상태에서도 모달 목록에 총괄수석 항목 없음", modal_low.count('총괄수석'))
+    check('한국위험물안전기술원장' in modal_low and '정기안전감리' in modal_low, "목록의 기존 공직·자격 항목은 그대로 노출")
+    check(ctx.eval("state.day") == 5, "모달 열기 자체는 상태를 바꾸지 않음")
+    src3 = pathlib.Path(path).read_text(encoding='utf-8')
+    check('임명직(선거 없음)' not in src3, "index.html에서 임명직 안내 블록 완전히 제거")
+    check('requiredPresTrust' not in src3, "모달 전용 임명요건 변수도 같이 정리(미사용 잔재 없음)")
+    check('acceptChiefOffer' in src3 and 'deferChiefOffer' in src3, "임명 제안 화면·수락·보류 함수는 유지(히든 경로)")
+    check('📨 총괄수석 임명 제안 보류 중' in src3 or '임명 제안 보류 중' in src3, "보류 시 콜아웃은 유지")
 
     print("[4] 대기실 임명 제안 / 체력 부족 시 대기")
     ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:40});")
@@ -182,10 +195,12 @@ def main():
     check(ctx.eval("chiefEligible()") is False, "패널티 중에는 14,000으로 부족")
     ctx.eval("state.agencyLastFailed = false; openCareerModal();")
     modal = ctx.eval("stage()")
-    check('신뢰도 14,000' in modal or '신뢰도 14000' in modal, "자격·공직 모달 표시도 14,000으로 일치")
+    check('총괄수석' not in modal, "패널티 해제 후에도 모달에 총괄수석 항목 없음(히든 유지)")
     check('16,000' not in modal and '신뢰도 16000' not in modal, "모달에 16,000 잔재 없음")
     ctx.eval("renderIdleScreen();")
-    check('acceptChiefOffer' in ctx.eval("stage()"), "대기실 임명 제안도 신뢰도 14,000에서 도착")
+    idle = ctx.eval("stage()")
+    check('acceptChiefOffer' in idle, "대기실 임명 제안도 신뢰도 14,000에서 도착")
+    check('14000' in idle or '14,000' in idle, "임명 제안서 신뢰도 표기도 14,000", idle.split('현장 안전 신뢰도')[1][:14] if '현장 안전 신뢰도' in idle else '')
 
     print("[9] 자격시험 하루 1회 제한")
     ctx.eval("reset({day:5, certIdx:0, level:4, trust:200, money:200000, stamina:100, "
