@@ -2089,7 +2089,7 @@
                         <button onclick="startCertExam(${nextCertIdx}, ${req.fee})" ${!canExam ? 'disabled' : ''} class="btn-game w-full bg-amber-950 hover:bg-amber-900 border border-amber-500/60 p-3 rounded-xl text-left flex justify-between items-center">
                             <div>
                                 <div class="text-sm font-black text-amber-300">📜 ${req.title}</div>
-                                <div class="text-[11px] text-amber-100/80">조건: Lv.${req.lv} · 신뢰도 ${req.trust.toLocaleString()} · 도감 ${req.dex}종 (${dexCount}/${req.dex}) · 응시료 ${req.fee.toLocaleString()}원 · 체력 -40 · 1일 1회</div>
+                                <div class="text-[11px] text-amber-100/80">조건: Lv.${req.lv} · 신뢰도 ${req.trust.toLocaleString()} · 도감 ${req.dex}종 (${dexCount}/${req.dex}) · 응시료 ${req.fee.toLocaleString()}원 · 체력 -40 · 1일&nbsp;1회</div>
                             </div>
                             <span class="text-xs font-black ${examDoneToday ? 'text-slate-400' : 'text-amber-300'} shrink-0 ml-2">${examDoneToday ? '오늘 응시 완료' : (canExam ? '응시 ➔' : '조건미달')}</span>
                         </button>
