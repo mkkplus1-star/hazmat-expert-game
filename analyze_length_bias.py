@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """정답 보기 길이 편향 전수 분석 (QuickJS).
 
-    python3 analyze_length_bias.py [index.html] [--verbose]
+    python3 analyze_length_bias.py [index.html] [--verbose] [--json]
 
 모든 문항 풀(현장순찰 시나리오·대형재해 특보·지정수량·표지·자격시험·사내승진·파견/감리)의
 보기 글자 수를 재서 "가장 긴 보기가 정답"인 비율을 낸다. 3개 보기 무작위 기준 33.3%.
@@ -186,7 +186,8 @@ def main():
                                                  r['q'][:44], r['ans'][:48]))
 
     if '--json' in sys.argv:
-        json.dump(rows, open('/workspace/tmp/length_rows.json', 'w'), ensure_ascii=False, indent=1)
+        json.dump(rows, open('length_rows.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('saved: length_rows.json')
 
 
 if __name__ == '__main__':
