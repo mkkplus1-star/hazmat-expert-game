@@ -13,11 +13,14 @@
  5. 보류하면 다음 날 다시 제안, 수락하면 인사청문회 4단계 → 엔딩
  6. 사내 진급에 신뢰도 조건 없음(자격·레벨·점검 횟수만), 승진심사는 3/3 만점 통과
  7. 자격시험 신뢰도 요구: 200 / 650 / 1,400 / 2,600
- 8. 총괄수석 임명 요건 신뢰도 14,000 (13,999 불가 · 임기 실패 패널티 포함 시 15,000 · 모달 표시도 일치)
+ 8. 총괄수석 임명 요건 신뢰도 12,000 (11,999 불가 · 임기 실패 패널티 포함 시 13,000 · 모달 표시도 일치)
  9. 자격시험 하루 1회: 응시하면 같은 날 2회차 불가('오늘 응시 완료'·disabled), nextDay() 후 재응시 가능, 구 저장본 호환
 10. 타 사업장 파견 하루 1회: 1회 파견 후 같은 날 버튼 disabled·'오늘 파견 완료' 표시, 함수 직접 호출도 차단
     (체력·수당 재차감 없음), nextDay() 후 재파견 가능, 구 저장본(파견 기록 없음) 호환
 11. 한국위험물안전기술원장 출마 조건: 화공안전기술사(certIdx 4) · Lv.14 (기능장 3·Lv.13 이하 불가), 버튼·함수 가드 동기화
+12. 상무·CSO 진급 요건 상향: Lv.15 · 현장 점검 45회 · 기술사 (경계값 44↔45, Lv.14↔15)
+13. 순찰 신뢰도 하향(×0.24 + 6)과 대형재해 특보 +17, 총괄수석 요건 Lv.15 유지
+14. 고액 투자 3종: 연수(2,000,000원 · 체력 -15 · 1일 1회 → 신뢰도 +200·EXP), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(3,000,000원 1회 → 신뢰도 +300·위험도 -15%), 구 저장본 호환
 """
 import json
 import pathlib
@@ -122,7 +125,7 @@ def main():
     check(ctx.eval("state.maxStamina") == 90, "160 → 90(하한)", str(ctx.eval("state.maxStamina")))
 
     print("[3] 총괄수석 = 히든 시나리오 (모달 목록 비노출)")
-    ctx.eval("reset({day:31, certIdx:4, level:15, trust:14000, maxStamina:150, stamina:150});")  # 만 37세 · Lv.15
+    ctx.eval("reset({day:31, certIdx:4, level:15, trust:12000, maxStamina:150, stamina:150});")  # 만 37세 · Lv.15
     ctx.eval("openCareerModal();")
     modal = ctx.eval("stage()")
     check('도전 ➔' not in modal and 'startSafetyChiefCampaign' not in modal, "자격·공직 모달에 직접 도전 버튼 없음")
@@ -142,7 +145,7 @@ def main():
     check('📨 총괄수석 임명 제안 보류 중' in src3 or '임명 제안 보류 중' in src3, "보류 시 콜아웃은 유지")
 
     print("[4] 대기실 임명 제안 / 체력 부족 시 대기")
-    ctx.eval("reset({day:31, certIdx:4, level:15, trust:14000, maxStamina:150, stamina:40});")
+    ctx.eval("reset({day:31, certIdx:4, level:15, trust:12000, maxStamina:150, stamina:40});")
     txt = ctx.eval("idleText()")
     check('acceptChiefOffer' not in txt and '체력 70 이상이 되면' in txt, "체력 70 미만 → 제안 대신 대기 안내")
     ctx.eval("state.stamina = 120;")
@@ -187,27 +190,27 @@ def main():
     trusts = re.findall(r'trust: (\d+)', m.group(1))
     check(trusts == ['200', '650', '1400', '2600'], "기능사 200 · 산업기사 650 · 기능장 1,400 · 기술사 2,600", str(trusts))
 
-    print("[8] 총괄수석 임명 요건 신뢰도 14,000 · 레벨 Lv.15")
-    ctx.eval("reset({day:31, certIdx:4, level:15, trust:14000, maxStamina:150, stamina:150});")
-    check(ctx.eval("chiefRequiredTrust()") == 14000, "요건 신뢰도 14,000", str(ctx.eval("chiefRequiredTrust()")))
+    print("[8] 총괄수석 임명 요건 신뢰도 12,000 · 레벨 Lv.15")
+    ctx.eval("reset({day:31, certIdx:4, level:15, trust:12000, maxStamina:150, stamina:150});")
+    check(ctx.eval("chiefRequiredTrust()") == 12000, "요건 신뢰도 12,000", str(ctx.eval("chiefRequiredTrust()")))
     check(ctx.eval("chiefEligible()") is True, "Lv.15 → 요건 충족")
     ctx.eval("state.level = 14;")
     check(ctx.eval("chiefEligible()") is False, "Lv.14 → 미충족(경계값)")
     ctx.eval("state.level = 15;")
-    check(ctx.eval("chiefEligible()") is True, "신뢰도 14,000 → 요건 충족")
-    ctx.eval("state.trust = 13999;")
-    check(ctx.eval("chiefEligible()") is False, "신뢰도 13,999 → 미충족(경계값)")
-    ctx.eval("state.trust = 14000; state.agencyLastFailed = true;")
-    check(ctx.eval("chiefRequiredTrust()") == 15000, "원장 임기 실패 패널티 +1,000 반영해 15,000", str(ctx.eval("chiefRequiredTrust()")))
-    check(ctx.eval("chiefEligible()") is False, "패널티 중에는 14,000으로 부족")
+    check(ctx.eval("chiefEligible()") is True, "신뢰도 12,000 → 요건 충족")
+    ctx.eval("state.trust = 11999;")
+    check(ctx.eval("chiefEligible()") is False, "신뢰도 11,999 → 미충족(경계값)")
+    ctx.eval("state.trust = 12000; state.agencyLastFailed = true;")
+    check(ctx.eval("chiefRequiredTrust()") == 13000, "원장 임기 실패 패널티 +1,000 반영해 13,000", str(ctx.eval("chiefRequiredTrust()")))
+    check(ctx.eval("chiefEligible()") is False, "패널티 중에는 12,000으로 부족")
     ctx.eval("state.agencyLastFailed = false; openCareerModal();")
     modal = ctx.eval("stage()")
     check('총괄수석' not in modal, "패널티 해제 후에도 모달에 총괄수석 항목 없음(히든 유지)")
     check('16,000' not in modal and '신뢰도 16000' not in modal, "모달에 16,000 잔재 없음")
     ctx.eval("renderIdleScreen();")
     idle = ctx.eval("stage()")
-    check('acceptChiefOffer' in idle, "대기실 임명 제안도 신뢰도 14,000에서 도착")
-    check('14000' in idle or '14,000' in idle, "임명 제안서 신뢰도 표기도 14,000", idle.split('현장 안전 신뢰도')[1][:14] if '현장 안전 신뢰도' in idle else '')
+    check('acceptChiefOffer' in idle, "대기실 임명 제안도 신뢰도 12,000에서 도착")
+    check('12000' in idle or '12,000' in idle, "임명 제안서 신뢰도 표기도 12,000", idle.split('현장 안전 신뢰도')[1][:14] if '현장 안전 신뢰도' in idle else '')
 
     print("[9] 자격시험 하루 1회 제한")
     ctx.eval("reset({day:5, certIdx:0, level:4, trust:200, money:200000, stamina:100, "
@@ -311,6 +314,74 @@ def main():
     check('원장 출마 자격 미달' in loghtml, "차단 로그 출력")
     ctx.eval("state.certIdx = 4; state.stamina = 120; startAgencyElection();")
     check('answerAgencyVote' in ctx.eval("stage()"), "기술사 · Lv.14 → 실제 선출 절차 진입")
+
+    print("[14] 상무·CSO 진급 요건 Lv.15 · 현장 점검 45회")
+    rank = json.loads(ctx.eval("JSON.stringify(CORP_RANKS[6])"))
+    check(rank['reqLv'] == 15 and rank['reqInsp'] == 45 and rank['reqCert'] == 4,
+          "상무·CSO 요 건 Lv.15 · 점검 45 · 화공안전기술사", str((rank['reqLv'], rank['reqInsp'], rank['reqCert'])))
+    check(json.loads(ctx.eval("JSON.stringify(CORP_RANKS[5])"))['reqLv'] == 12, "부장(총괄수석 아님) 요건은 그대로 Lv.12")
+    ctx.eval("reset({day:41, certIdx:4, level:15, trust:9000, inspectionsDone:45, corpRankIdx:5, stamina:120});")
+    ctx.eval("openCareerModal();")
+    b = btn(ctx, 'startCorpPromotion(6)')
+    check(bool(b) and b['disabled'] is False, "Lv.15 · 점검 45 → 상무 승진심사 버튼 활성")
+    modal = ctx.eval("stage()")
+    check('Lv.15' in modal and '45/45' in modal, "버튼 조건에 Lv.15 · 점검 45/45 표기")
+    ctx.eval("state.inspectionsDone = 44; openCareerModal();")
+    b2 = btn(ctx, 'startCorpPromotion(6)')
+    check(bool(b2) and b2['disabled'] is True and '44/45' in ctx.eval("stage()"), "점검 44회 → disabled(경계값)")
+    ctx.eval("state.inspectionsDone = 45; state.level = 14; openCareerModal();")
+    b3 = btn(ctx, 'startCorpPromotion(6)')
+    check(bool(b3) and b3['disabled'] is True, "Lv.14 → disabled(경계값)")
+
+    print("[15] 순찰 신뢰도 하향 · 대형재해 특보")
+    ctx.eval("reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:100, upgrades:{detector:1,stamina:1}});")
+    ctx.eval("succeedInspection(null, '테스트', 10000, 100, 100, 'x');")
+    check(ctx.eval("state.trust") == 30, "순찰 성공 신뢰도 = round(100×0.24)+6 = 30", str(ctx.eval("state.trust")))
+    src15 = pathlib.Path(path).read_text(encoding='utf-8')
+    check('baseTrust * gearMult * 0.24) + 6' in src15, "순찰 신뢰도 계수 ×0.24 + 6 (약 -27%)")
+    check('const bonusTrust = 17;' in src15, "대형재해 특보 신뢰도 +17")
+
+    print("[16] 고액 투자 3종")
+    ctx.eval("reset({day:11, certIdx:3, level:22, exp:0, maxExp:5000, trust:5000, money:20000000, maxStamina:150, stamina:120});")
+    ctx.eval("openGearModal();")
+    b = btn(ctx, 'investTraining()')
+    check(bool(b) and b['disabled'] is False, "연수 버튼 활성(자금·체력 충족)")
+    m0 = ctx.eval("state.money"); t0 = ctx.eval("state.trust"); s0 = ctx.eval("state.stamina")
+    ctx.eval("investTraining();")
+    check(ctx.eval("state.money") == m0 - 2000000 and ctx.eval("state.trust") == t0 + 200 and ctx.eval("state.stamina") == s0 - 15,
+          "연수: 2,000,000원 · 신뢰도 +200 · 체력 -15",
+          "%s / %s / %s" % (ctx.eval("state.money") - m0, ctx.eval("state.trust") - t0, ctx.eval("state.stamina") - s0))
+    check(ctx.eval("state.trainingToday") == 1, "연수 1일 1회 기록")
+    t1 = ctx.eval("state.trust")
+    ctx.eval("investTraining();")
+    check(ctx.eval("state.trust") == t1, "같은 날 두 번째 연수 차단")
+    ctx.eval("nextDay();")
+    check(ctx.eval("state.trainingToday") == 0, "nextDay() → 연수 한도 초기화")
+    ctx.eval("state.stamina = 10; openGearModal();")
+    b2 = btn(ctx, 'investTraining()')
+    check(bool(b2) and b2['disabled'] is True, "체력 15 미만 → 연수 disabled")
+    ctx.eval("state.stamina = 120; state.smartSystem = false; state.money = 20000000; investSmartSystem();")
+    check(ctx.eval("state.smartSystem") is True and ctx.eval("state.money") == 13000000, "스마트 안전관제: 7,000,000원 · 도입 완료")
+    mw = ctx.eval("getDailyWage()"); mc = ctx.eval("getDailyLivingCost()")
+    before = ctx.eval("state.money")
+    ctx.eval("nextDay();")
+    check(ctx.eval("state.money") == before + mw - mc + 150000, "도입 후 매일 기술료 +150,000원", str(ctx.eval("state.money") - before))
+    s2 = ctx.eval("state.smartSystem")
+    ctx.eval("state.money = 20000000; investSmartSystem();")
+    check(ctx.eval("state.money") == 20000000 and ctx.eval("state.smartSystem") == s2, "스마트 안전관제는 1회성(재결제 없음)")
+    ctx.eval("state.bigDonation = false; state.money = 20000000; state.riskGauge = 50; investBigDonation();")
+    check(ctx.eval("state.money") == 17000000 and ctx.eval("state.riskGauge") == 35, "고액 출연: 3,000,000원 · 위험도 -15%")
+    check(ctx.eval("state.bigDonation") is True, "고액 출연 1회 기록")
+    ctx.eval("state.money = 20000000; investBigDonation();")
+    check(ctx.eval("state.money") == 20000000, "고액 출연은 1회성(재결제 없음)")
+
+    print("[17] 구 저장본(투자 기록 없음) 호환")
+    ctx.eval("reset({day:12, certIdx:1, level:6, trust:800, money:300000, stamina:100}); delete state.trainingToday; delete state.smartSystem; delete state.bigDonation;")
+    ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: state}));")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    check(ctx.eval("restoreSave()") is True, "복구 성공")
+    check(ctx.eval("state.trainingToday") == 0 and ctx.eval("state.smartSystem") is False and ctx.eval("state.bigDonation") is False,
+          "투자 필드 없는 저장본 → 기본값 복구")
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1

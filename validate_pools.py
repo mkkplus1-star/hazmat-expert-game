@@ -277,7 +277,17 @@ check('if (state.auditsToday >= 1)' in src and 'state.auditsToday = (state.audit
 check('state.auditsToday = 0;' in src, '파견 횟수 nextDay() 초기화 유지')
 check('state.certIdx >= 4 && state.level >= 14' in src, '기술원장 출마 조건(화공안전기술사 · Lv.14) 유지')
 check('const AGING_PER_YEAR = 3;' in src, '노화 상수(연 -3) 유지')
-check('14000 + (state.agencyLastFailed ? 1000 : 0)' in src, '총괄수석 요건 신뢰도 14,000 유지')
+check('12000 + (state.agencyLastFailed ? 1000 : 0)' in src, '총괄수석 요건 신뢰도 12,000 유지')
+check('reqCert: 4, reqLv: 15, reqInsp: 45' in src, '상무·CSO 진급 요건 Lv.15 · 점검 45 유지')
+check('baseTrust * gearMult * 0.24) + 6' in src, '순찰 신뢰도 ×0.24 + 6 하향 유지')
+check('const bonusTrust = 17;' in src, '대형재해 특보 신뢰도 +17 유지')
+check("s.trust >= 300," in src and "s.trust >= 10500," in src, '중간 이벤트 6종 신뢰도 기준(300~10,500) 유지')
+check('function investTraining()' in src and 'function investSmartSystem()' in src and 'function investBigDonation()' in src,
+      '고액 투자 3종(연수·스마트 안전관제·고액 출연) 유지')
+check('const SMART_ROYALTY = 150000;' in src and 'state.smartSystem ? SMART_ROYALTY : 0' in src,
+      '스마트 안전관제 매일 기술료 150,000원 유지')
+check('state.gameEnded || state.trainingToday >= 1' in src and 'state.trainingToday = 0;' in src,
+      '연수 하루 1회 제한·nextDay 초기화 유지')
 check('adsenseClient' in src and 'h5Rewarded' in src, '광고 자리 설정 유지')
 check("'./sw.js'" in src, 'PWA 서비스워커 등록 유지')
 

@@ -71,6 +71,7 @@ Math.random = function () {
 HARNESS = r"""
 // ======================= 정답률 90% 하네스 =======================
 var ACC = 0.90;
+var TRACE = false; // --trace: 하루 단위 진행 스냅샷 기록
 var INIT_STATE = JSON.stringify(state);
 var ENDING = '';
 var S = null;
@@ -84,6 +85,17 @@ triggerEnding = function (type, finalVal) {
 var ORIG_SYNC = (typeof syncAging === 'function') ? syncAging : null;
 if (ORIG_SYNC) {
   syncAging = function (s) { var r = ORIG_SYNC(s); if (S) S.agingLost += (r || 0); return r; };
+}
+// 중간 이벤트(CAREER_OFFERS) 6종 발생 기록: 몇 일차·어떤 신뢰도/레벨/직급에서 떴는지
+var ORIG_OFFER = (typeof triggerCareerOfferEvent === 'function') ? triggerCareerOfferEvent : null;
+if (ORIG_OFFER) {
+  triggerCareerOfferEvent = function (offer) {
+    if (S) {
+      S.offers[offer.id] = (S.offers[offer.id] || 0) + 1;
+      if (!S.offerAt[offer.id]) S.offerAt[offer.id] = { day: state.day, trust: state.trust, level: state.level, corp: state.corpRankIdx, age: getCurrentAge() };
+    }
+    return ORIG_OFFER(offer);
+  };
 }
 
 function stageHtml(){ return document.getElementById('game-stage').innerHTML; }
@@ -102,6 +114,7 @@ function btnList(html){
 // 선택지 점수: ok:true(=정답) 1점, 오답 0점. 원장 선출·총괄수석은 delta, 실격 선택지는 최하.
 function scoreOf(onc){
   var m;
+  if ((m = onc.match(/^resolveCareerOffer\('[^']*',\s*(true|false)\)/))) return m[1] === 'true' ? 1 : 0; // 스카우트·공직 제안: 수락 > 거절
   if ((m = onc.match(/^answerChief\((-?[\d.]+),/))) return parseFloat(m[1]);
   if ((m = onc.match(/^answerAgencyVote\((-?[\d.]+),\s*'([^']*)'\)/))) return m[2] ? -1e9 : parseFloat(m[1]);
   if (/\((true)(,|\))/.test(onc)) return 1;
@@ -207,6 +220,21 @@ function dexStep(){
   return false;
 }
 
+// [투자] 고액 자금 선택지: 돈이 쌓이면 연수·스마트 안전관제·고액 출연을 실행
+// 봇은 생활비·응시료·비상금 300만 원을 남기고 투자한다(무턱대고 전액 소진하지 않는 플레이)
+var INVEST_RESERVE = 3000000;
+function investStep(){
+  if (state.gameEnded) return false;
+  if (!state.bigDonation && state.money >= 3000000 + INVEST_RESERVE) { investBigDonation(); S.investDon++; return true; }
+  if (!state.smartSystem && state.money >= 7000000 + INVEST_RESERVE) { investSmartSystem(); S.investSys++; return true; }
+  return false;
+}
+function trainingStep(){
+  if (state.gameEnded || state.trainingToday >= 1 || state.stamina < 15) return false;
+  if (state.money < 2000000 + INVEST_RESERVE) return false;
+  investTraining(); S.training++; return true;
+}
+
 function dayActions(){
   var guard = 0, examsToday = 0, promosToday = 0;
   while (!state.gameEnded && guard++ < 120) {
@@ -219,6 +247,7 @@ function dayActions(){
     if (promosToday < 1 && tryPromote()) { promosToday++; continue; }
     if (tryAgency()) continue;
     if (state.auditsToday < 1 && tryAudit()) continue;
+    if (trainingStep()) continue; // [투자] 연수(신뢰도 +300)를 순찰보다 먼저
     if (tryPatrol()) continue;
     break;
   }
@@ -245,8 +274,9 @@ function runOnce(seed){
   ENDING = '';
   S = { answers: 0, wrongPicks: 0, patrols: 0, exams: 0, promotions: 0, audits: 0,
         agencyTries: 0, chiefTries: 0, safety: 0, gearDet: 0, gearSta: 0, dexClaims: 0,
+        training: 0, investDon: 0, investSys: 0,
         days: 0, finalVal: 0, minMaxStamina: 0, maxMaxStamina: 0, agingLost: 0,
-        maxAt40: 0, maxAt65: 0, chiefOffers: 0 };
+        maxAt40: 0, maxAt65: 0, chiefOffers: 0, offers: {}, offerAt: {}, trace: [] };
   window.onload();
   openGearModal(); openHazmatDex();     // buyGear / claimDexMilestone 핸들러 등록
   renderIdleScreen();
@@ -255,6 +285,7 @@ function runOnce(seed){
   S.maxMaxStamina = state.maxStamina;
   var dayGuard = 0;
   while (!state.gameEnded && dayGuard++ < 400) {
+    while (!state.gameEnded && investStep()) {}
     while (!state.gameEnded && gearStep()) {}
     if (state.gameEnded) break;
     dexStep();
@@ -262,6 +293,8 @@ function runOnce(seed){
     if (state.gameEnded) break;
     if (!endDay()) break;
     var ageNow = getCurrentAge();
+    if (TRACE) S.trace.push({ day: state.day, trust: state.trust, level: state.level,
+                              cert: state.certIdx, corp: state.corpRankIdx, age: ageNow });
     if (ageNow >= 40 && !S.maxAt40) S.maxAt40 = state.maxStamina;
     if (state.gameEnded) break;
     if (state.maxStamina < S.minMaxStamina) S.minMaxStamina = state.maxStamina;
@@ -277,7 +310,8 @@ function runOnce(seed){
     agencyTerms: state.agencyTerms, dex: Object.keys(state.dex).length,
     patrols: S.patrols, exams: S.exams, promotions: S.promotions, audits: S.audits,
     agencyTries: S.agencyTries, chiefTries: S.chiefTries, wrongPicks: S.wrongPicks,
-    chiefOffers: S.chiefOffers,
+    chiefOffers: S.chiefOffers, offers: S.offers, offerAt: S.offerAt,
+    training: S.training, investDon: S.investDon, investSys: S.investSys, trace: S.trace,
     answers: S.answers, days: S.days, finalVal: S.finalVal,
     firstMax: firstMax
   };
@@ -294,12 +328,14 @@ def extract_game(path, aging_off=False):
     return max(scripts, key=len)
 
 
-def run(path, runs, acc, seed0, aging_off=False):
+def run(path, runs, acc, seed0, aging_off=False, trace=False):
     ctx = quickjs.Context()
     ctx.eval(STUB)
     ctx.eval(extract_game(path, aging_off))
     ctx.eval("var __origOnload = window.onload;")
     ctx.eval(HARNESS.replace("ACC = 0.90", "ACC = %r" % float(acc)))
+    if trace:
+        ctx.eval("TRACE = true;")
     out = []
     for i in range(runs):
         r = json.loads(ctx.eval("runOnce(%d)" % (seed0 + i)))
@@ -330,10 +366,30 @@ def summarize(rows, label):
     print("행동: 순찰 %.1f회 · 시험 %.1f회 · 승진 %.1f회 · 감리 %.1f회 · 원장도전 %.1f회 · 오답선택 %.1f회" %
           (avg('patrols'), avg('exams'), avg('promotions'), avg('audits'), avg('agencyTries'),
            avg('wrongPicks')))
+    if 'training' in rows[0]:
+        print("투자: 연수 %.1f회 · 고액출연 %d/%d런 · 스마트안전관제 %d/%d런" %
+              (avg('training'), sum(1 for r in rows if r['investDon']), n,
+               sum(1 for r in rows if r['investSys']), n))
     reached = sum(1 for r in rows if r['chiefOffers'] > 0)
     print("총괄수석 임명제안 도달: %d / %d 런 (%.1f%%) — 그중 엔딩까지 %d런" %
           (reached, n, 100.0 * reached / n,
            sum(1 for r in rows if r['ending'].startswith(('true_master', 'bad_dismissed', 'bad_corrupt')))))
+    if any('offers' in r for r in rows):
+        print("중간 이벤트(CAREER_OFFERS) 6종 발생:")
+        ids = ['scout_refinery', 'public_fire_committee', 'scout_global_chem',
+               'public_moel_psm', 'scout_semicon_cso', 'public_national_taskforce']
+        for oid in ids:
+            hit = [r for r in rows if r.get('offers', {}).get(oid)]
+            if hit:
+                meta = [r['offerAt'][oid] for r in hit if r.get('offerAt', {}).get(oid)]
+                aday = statistics.fmean(m['day'] for m in meta)
+                atrst = statistics.fmean(m['trust'] for m in meta)
+                alv = statistics.fmean(m['level'] for m in meta)
+                aage = statistics.fmean(m['age'] for m in meta)
+                print("  %-24s %3d/%d (%5.1f%%) · 평균 %4.1f일차 · 만 %.1f세 · 신뢰도 %.0f · Lv %.1f" %
+                      (oid, len(hit), n, 100.0 * len(hit) / n, aday, aage, atrst, alv))
+            else:
+                print("  %-24s   0/%d (  0.0%%) · 발생 없음" % (oid, n))
     return earnings(endings, n)
 
 
@@ -350,8 +406,9 @@ def main():
     ap.add_argument('--label', default='after')
     ap.add_argument('--no-aging', action='store_true', help='노화만 끈 대조군(같은 밸런스)으로 실행')
     ap.add_argument('--out', default='')
+    ap.add_argument('--trace', action='store_true', help='하루 단위 진행 스냅샷도 저장')
     a = ap.parse_args()
-    rows = run(a.html, a.runs, a.acc, a.seed, a.no_aging)
+    rows = run(a.html, a.runs, a.acc, a.seed, a.no_aging, a.trace)
     for r in rows:
         r['acc'] = a.acc
     summarize(rows, a.label)

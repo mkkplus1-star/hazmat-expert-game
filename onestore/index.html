@@ -214,8 +214,11 @@
             { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 7, reqInsp: 14 },
             { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 9, reqInsp: 20 },
             { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 12, reqInsp: 28 },
-            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 14, reqInsp: 36 }
+            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 15, reqInsp: 45 } // [밸런스] 2026-12-13: Lv.14·점검 36 → Lv.15·점검 45 (기술원장 조건 상향 후 CSO 92~99% 쏠림 완화)
         ];
+
+        // [투자] 고액 자금 선택지 (수백만 원 단위 · 선택은 플레이어 몫)
+        const SMART_ROYALTY = 150000; // 스마트 안전관제·특허 사업화 후 매일 기술료
 
         // 중간 스카우트·이직·공직 영입 제안 9종
         const CAREER_OFFERS = [
@@ -225,7 +228,7 @@
                 badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
                 title: "대기업 정유사(S-Refinery) 안전환경팀 경력직 스카우트 제안!",
                 desc: "귀하의 철저한 현장 점검 이력과 위험물기능사 자격을 눈여겨본 국내 굴지의 정유사에서 즉시 정규직 대우 및 직급 1단계 상향 스카우트를 제안해 왔습니다.",
-                cond: (s) => s.certIdx >= 1 && s.corpRankIdx <= 1 && s.trust >= 150,
+                cond: (s) => s.certIdx >= 1 && s.corpRankIdx <= 1 && s.trust >= 300,
                 acceptText: "✅ 이직 제안 수락 (직급 즉시 1단계 상승 + 사이닝 보너스 21만 원)",
                 applyAccept: (s) => {
                     s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
@@ -241,7 +244,7 @@
                 badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
                 title: "소방청 중앙위험물안전위원회 민간 전문위원 위촉 제안!",
                 desc: "위험물산업기사 이상 자격을 갖춘 현장 전문가로서, 소방청 위험물 법령 개정 자문 및 사고조사 전문위원으로 위촉하겠다는 공식 공문이 도착했습니다.",
-                cond: (s) => s.certIdx >= 2 && s.trust >= 600,
+                cond: (s) => s.certIdx >= 2 && s.trust >= 1200,
                 acceptText: "🏛️ 전문위원 위촉 수락 (위촉 수당 33만 원 + 안전 신뢰도 +144)",
                 applyAccept: (s) => {
                     s.money += 330000; // [밸런스] 전 550,000 → 후 330,000
@@ -256,7 +259,7 @@
                 badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
                 title: "글로벌 화학기업(Global Chemical Korea) SHE 파트장 영입 제안!",
                 desc: "아시아 태평양 본부에서 귀하의 지정수량·방유제 정밀 감리 실적을 높이 평가하여 파격적인 연봉 인상과 함께 과장급 파트장직을 제안했습니다.",
-                cond: (s) => s.certIdx >= 2 && s.corpRankIdx >= 1 && s.corpRankIdx <= 3 && s.trust >= 850,
+                cond: (s) => s.certIdx >= 2 && s.corpRankIdx >= 1 && s.corpRankIdx <= 3 && s.trust >= 1450,
                 acceptText: "🌐 글로벌 기업 이직 수락 (직급 즉시 1단계 상승 + 사이닝 보너스 51만 원)",
                 applyAccept: (s) => {
                     s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
@@ -272,7 +275,7 @@
                 badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
                 title: "고용노동부 중대산업사고예방센터(PSM) 특별자문관 임명 제안!",
                 desc: "위험물기능장으로서 다수의 중대산업재해를 예방한 공로로, 전국 석유화학단지 PSM 등급 심사를 총괄하는 정부 특별자문관직을 제안받았습니다.",
-                cond: (s) => s.certIdx >= 3 && s.trust >= 1450,
+                cond: (s) => s.certIdx >= 3 && s.trust >= 4000,
                 acceptText: "🏛️ PSM 특별자문관 수락 (특별수당 72만 원 + 안전 신뢰도 +228)",
                 applyAccept: (s) => {
                     s.money += 720000; // [밸런스] 전 1,200,000 → 후 720,000
@@ -288,7 +291,7 @@
                 badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
                 title: "반도체 초순수·특수가스 FAB 안전총괄 본부장(임원급) 스카우트!",
                 desc: "국가 핵심 반도체 클러스터에서 유해화학물질·특수가스 무재해 시스템을 구축할 최고 책임자로 전격 스카우트 제안을 보내왔습니다.",
-                cond: (s) => s.certIdx >= 3 && s.corpRankIdx >= 3 && s.corpRankIdx <= 5 && s.trust >= 2200,
+                cond: (s) => s.certIdx >= 3 && s.corpRankIdx >= 3 && s.corpRankIdx <= 5 && s.trust >= 9500,
                 acceptText: "💎 반도체 FAB 본부장 수락 (직급 즉시 1단계 상승 + 보너스 132만 원)",
                 applyAccept: (s) => {
                     s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
@@ -304,7 +307,7 @@
                 badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
                 title: "행정안전부·대통령실 국가안전대진단 민관합동단장 위촉 제안!",
                 desc: "화공안전기술사 자격을 보유한 대한민국 최고 권위자로서, 범정부 국가안전대진단 민관합동단장으로 합류해 달라는 공식 요청이 도착했습니다.",
-                cond: (s) => s.certIdx === 4 && s.trust >= 2800,
+                cond: (s) => s.certIdx === 4 && s.trust >= 10500,
                 acceptText: "👑 민관합동단장 수락 (공직 수당 180만 원 + 안전 신뢰도 +360)",
                 applyAccept: (s) => {
                     s.money += 1800000; // [밸런스] 전 3,000,000 → 후 1,800,000
@@ -348,7 +351,10 @@
             seenOffers: [],
             usedAccidentIdx: [],
             sponsor: { day: 0, exp: 0, stamina: 0, money: 0, donate: 0 }, // [프로신고러] 광고 보상 3종 → 안전 캠페인 후원 + 공익재단 기부 → 안전기금 기부 (하루 각 1회)
-            usedCalcIdx: []
+            usedCalcIdx: [],
+            trainingToday: 0, // [밸런스] 고액 연수 1일 1회 (nextDay()에서 초기화)
+            smartSystem: false, // [투자] 스마트 안전관제·특허 사업화 (1회성 · 매일 기술료)
+            bigDonation: false // [투자] 안전기금 고액 출연 (1회성)
         };
 
         /* ================= 저장·이어하기 (localStorage, 게임 로직·밸런스·문항과 무관) ================= */
@@ -369,6 +375,9 @@
             state = Object.assign(state, d.state);
             if (!(state.examToday >= 0)) state.examToday = 0; // 이전 버전 저장본(examToday 없음) 호환
             if (!(state.auditsToday >= 0)) state.auditsToday = 0; // 이전 버전 저장본(auditsToday 없음) 호환 — 파견 1일 1회
+            if (!(state.trainingToday >= 0)) state.trainingToday = 0; // [투자] 구 저장본 호환
+            if (typeof state.smartSystem !== 'boolean') state.smartSystem = false;
+            if (typeof state.bigDonation !== 'boolean') state.bigDonation = false;
             syncAging(state); // 이전 버전 저장본(agedYears 없음)도 저장 시점 나이까지 노화를 따라잡는다
             return true;
         }
@@ -906,7 +915,7 @@
         function succeedInspection(hazmatId, title, baseMoney, baseTrust, baseExp, theoryNote) {
             const gearMult = 1 + (state.upgrades.detector - 1) * 0.22;
             const money = Math.round(baseMoney * gearMult * 0.8); // [밸런스] 순찰 돈 보상 ×0.8
-            const trust = Math.round(baseTrust * gearMult * 0.33) + 9; // [밸런스] P5: 순찰 신뢰도 ×0.3 → ×0.33 + 출근 전 퀴즈 보상 이관(신뢰도 +8/일) 및 P5 퀴즈 완화분(+15/일) 합산 → 순찰 성공당 +9 (하루 2~3회 기준 일일 +18~27)
+            const trust = Math.round(baseTrust * gearMult * 0.24) + 6; // [밸런스] 2026-12-13: 순찰 신뢰도 ×0.33 + 9 → ×0.24 + 6 (약 -27%, 순찰만으로 신뢰도가 너무 빨리 쌓이지 않게)
             state.money += money;
             state.trust += trust;
             state.inspectionsDone++;
@@ -2189,7 +2198,7 @@
             document.getElementById('game-stage').innerHTML = `
                 <div class="w-full max-w-md space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="bg-indigo-500/20 text-indigo-300 text-xs font-black px-3 py-1 rounded-full">🧯 계측장비 & 예방안전 설비</span>
+                        <span class="bg-indigo-500/20 text-indigo-300 text-xs font-black px-3 py-1 rounded-full">🧯 장비 · 설비 · 고액 투자</span>
                         <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
                     </div>
 
@@ -2226,6 +2235,32 @@
                         </div>
                         <span class="text-xs font-black text-amber-400">실행</span>
                     </button>
+
+                    <div class="border-t border-slate-800 pt-2 text-[11px] font-bold text-fuchsia-300">💼 고액 투자 · 성장 프로젝트 (모인 자금 쓰는 곳)</div>
+
+                    <button onclick="investTraining()" ${state.money < 2000000 || state.stamina < 15 || state.trainingToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-fuchsia-300">🎓 공정안전 학회·해외 플랜트 연수 · R&D 논문 투자 (2,000,000원)</div>
+                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 신뢰도 +200, EXP +250${state.trainingToday >= 1 ? ' · 오늘 완료' : ''}</div>
+                        </div>
+                        <span class="text-xs font-black text-fuchsia-400">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '실행')}</span>
+                    </button>
+
+                    <button onclick="investSmartSystem()" ${state.money < 7000000 || state.smartSystem ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-sky-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-sky-300">🛰️ 스마트 안전관제 시스템 · 특허 기술 사업화 (7,000,000원 · 1회)</div>
+                            <div class="text-[11px] text-slate-400">${state.smartSystem ? `도입 완료 · 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원` : `이후 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원 (은퇴까지)`}</div>
+                        </div>
+                        <span class="text-xs font-black text-sky-400">${state.smartSystem ? '도입완료' : '실행'}</span>
+                    </button>
+
+                    <button onclick="investBigDonation()" ${state.money < 3000000 || state.bigDonation ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-emerald-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-emerald-300">🤝 안전기금 고액 출연 (3,000,000원 · 1회)</div>
+                            <div class="text-[11px] text-slate-400">${state.bigDonation ? '출연 완료' : '신뢰도 +300, EXP +300, 공정위험도 -15%'}</div>
+                        </div>
+                        <span class="text-xs font-black text-emerald-400">${state.bigDonation ? '완료' : '실행'}</span>
+                    </button>
                 </div>
             `;
 
@@ -2261,6 +2296,45 @@
                 updateHUD();
                 renderIdleScreen();
             };
+        }
+
+        // [투자] 고액 자금 선택지 3종 — 직관적인 버튼 하나씩, 별도 시스템 없이 상태값만 쓴다
+        function investTraining() {
+            if (state.gameEnded || state.trainingToday >= 1) { addLog(`🎓 <b>[연수 한도]</b> 학회·연수 투자는 하루 1회까지입니다. (다음 날 다시 가능)`, "text-slate-400"); return; }
+            if (state.stamina < 15) { addLog(`🎓 <b>[체력 부족]</b> 연수 참가에는 체력 15가 필요합니다.`, "text-slate-400"); return; }
+            if (state.money < 2000000) { addLog(`🎓 <b>[자금 부족]</b> 학회·연수 투자에는 2,000,000원이 필요합니다.`, "text-slate-400"); return; }
+            state.money -= 2000000;
+            state.stamina -= 15;
+            state.trainingToday = (state.trainingToday || 0) + 1;
+            state.trust += 200;
+            const exp = gainExp(250);
+            addLog(`🎓 <b>[해외 플랜트 연수·R&D 논문 투자]</b> 2,000,000원 투자 → 신뢰도 +200, EXP +${exp} (체력 -15)`, "text-fuchsia-300 font-bold");
+            updateHUD();
+            openGearModal();
+        }
+
+        function investSmartSystem() {
+            if (state.gameEnded || state.smartSystem) return;
+            if (state.money < 7000000) { addLog(`🛰️ <b>[자금 부족]</b> 스마트 안전관제 도입에는 7,000,000원이 필요합니다.`, "text-slate-400"); return; }
+            state.money -= 7000000;
+            state.smartSystem = true;
+            state.trust += 200;
+            addLog(`🛰️ <b>[스마트 안전관제 시스템·특허 사업화]</b> 7,000,000원 투자 완료! 이후 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원, 신뢰도 +200`, "text-sky-300 font-bold");
+            updateHUD();
+            openGearModal();
+        }
+
+        function investBigDonation() {
+            if (state.gameEnded || state.bigDonation) return;
+            if (state.money < 3000000) { addLog(`🤝 <b>[자금 부족]</b> 고액 출연에는 3,000,000원이 필요합니다.`, "text-slate-400"); return; }
+            state.money -= 3000000;
+            state.bigDonation = true;
+            state.trust += 300;
+            state.riskGauge = Math.max(0, state.riskGauge - 15);
+            const exp = gainExp(300);
+            addLog(`🤝 <b>[안전기금 고액 출연]</b> 3,000,000원 출연 → 신뢰도 +300, 위험도 -15%, EXP +${exp}`, "text-emerald-300 font-bold");
+            updateHUD();
+            openGearModal();
         }
 
         // ==========================================
@@ -3068,7 +3142,7 @@
         //      - 보류해도 막히지 않는다: 다음 날 다시 제안되고, 체력 70 미만이면 회복 후 도착한다.
         // ==========================================
         function chiefRequiredTrust() {
-            return 14000 + (state.agencyLastFailed ? 1000 : 0); // [밸런스] 14,000: 전 16,000 → 후 14,000 (90% 시뮬 도달률 3.3% → 13.3%)
+            return 12000 + (state.agencyLastFailed ? 1000 : 0); // [밸런스] 12,000: 16,000 → 14,000 → 12,000 (2026-12-13, 순찰 신뢰도 하향과 함께 조정)
         }
         function chiefEligible() {
             return state.certIdx === 4 && state.level >= 15 && state.trust >= chiefRequiredTrust() && getCurrentAge() >= 35; // [밸런스] 요건 레벨 Lv.16 → Lv.15 (2026-12-13)
@@ -4103,7 +4177,7 @@
             window.resolveMajor = (ok, lawText) => {
                 if (ok) {
                     const bonusMoney = 112000; // [밸런스] 전 140,000 → 후 112,000 (×0.8)
-                    const bonusTrust = 24; // [밸런스] 전 80 → 후 24 (×0.3)
+                    const bonusTrust = 17; // [밸런스] 전 80 → 24 → 17 (2026-12-13, 순찰 보상 -33%에 맞춤)
                     state.money += bonusMoney;
                     state.trust += bonusTrust;
                     state.riskGauge = Math.max(0, state.riskGauge - 18);
@@ -4158,7 +4232,8 @@
             if (state.gameEnded) return;
             const wage = getDailyWage();
             const cost = getDailyLivingCost();
-            const net = wage - cost;
+            const royalty = state.smartSystem ? SMART_ROYALTY : 0; // [투자] 스마트 안전관제·특허 기술료
+            const net = wage - cost + royalty;
             state.money += net;
 
             if (state.money < 0) {
@@ -4182,8 +4257,9 @@
             state.auditsToday = 0; // [밸런스] 일일 감리 횟수 초기화
             state.safetyToday = 0; // [밸런스] 일일 안전설비 정비 횟수 초기화
             state.examToday = 0; // [밸런스] 일일 자격시험 응시 횟수 초기화
+            state.trainingToday = 0; // [투자] 고액 연수 1일 1회 초기화
 
-            addLog(`📋 <b>[교대 마감]</b> 급여 +${wage.toLocaleString()}원 / 생활비 -${cost.toLocaleString()}원 (순수지 ${net >= 0 ? '+' : ''}${net.toLocaleString()}원), 공정위험도 +5% (${state.riskGauge}%)`, "text-sky-300");
+            addLog(`📋 <b>[교대 마감]</b> 급여 +${wage.toLocaleString()}원${royalty ? ` / 기술료 +${royalty.toLocaleString()}원` : ''} / 생활비 -${cost.toLocaleString()}원 (순수지 ${net >= 0 ? '+' : ''}${net.toLocaleString()}원), 공정위험도 +5% (${state.riskGauge}%)`, "text-sky-300");
             updateHUD();
             if (state.gameEnded) return;
 
