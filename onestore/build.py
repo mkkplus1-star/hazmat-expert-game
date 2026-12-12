@@ -316,6 +316,11 @@ donate_old = "${used('donate') ? ' · 완료' : ''}</span></button>"
 if html.count(donate_old) != 1:
     sys.exit("기부 버튼 앵커를 찾지 못했습니다")
 html = html.replace(donate_old, donate_old + "\n                            ${adNote}", 1)
+# 지면 발급 전에는 기부 버튼이 카드 한 줄을 다 쓰도록 (빈 반쪽 방지)
+donate_cls_old = 'class="btn-game bg-rose-700 hover:bg-rose-600'
+if html.count(donate_cls_old) != 1:
+    sys.exit("기부 버튼 클래스 앵커를 찾지 못했습니다")
+html = html.replace(donate_cls_old, 'class="btn-game${adsLimited ? \' col-span-2\' : \'\'} bg-rose-700 hover:bg-rose-600', 1)
 
 # 8) claimSponsor 가드 — 지면 발급 전에는 광고 보상 요청 자체를 막는다
 guard_anchor = """            if (type !== 'exp' && type !== 'stamina' && type !== 'money') return;

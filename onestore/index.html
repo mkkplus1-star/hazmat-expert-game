@@ -836,7 +836,7 @@
                             <button onclick="claimSponsor('exp')" ${dis('exp')} class="sponsor-ad-btn btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +25${used('exp') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('stamina')" ${dis('stamina')} class="sponsor-ad-btn btn-game bg-sky-700 hover:bg-sky-600 text-white font-black py-2 rounded-lg text-xs">💧 캠페인 시청<br><span class="text-[10px] opacity-80">체력 +20${used('stamina') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('money')" ${dis('money')} class="sponsor-ad-btn btn-game bg-amber-700 hover:bg-amber-600 text-white font-black py-2 rounded-lg text-xs">💰 캠페인 시청<br><span class="text-[10px] opacity-80">지원금 +20,000원${used('money') ? ' · 완료' : ''}</span></button>
-                            <button onclick="claimSponsor('donate')" ${(state.gameEnded || used('donate') || state.money < 150000) ? 'disabled' : ''} class="btn-game bg-rose-700 hover:bg-rose-600 text-white font-black py-2 rounded-lg text-xs">🤝 안전기금 기부<br><span class="text-[10px] opacity-80">15만원 → 신뢰도 +30·EXP +20${used('donate') ? ' · 완료' : ''}</span></button>
+                            <button onclick="claimSponsor('donate')" ${(state.gameEnded || used('donate') || state.money < 150000) ? 'disabled' : ''} class="btn-game${adsLimited ? ' col-span-2' : ''} bg-rose-700 hover:bg-rose-600 text-white font-black py-2 rounded-lg text-xs">🤝 안전기금 기부<br><span class="text-[10px] opacity-80">15만원 → 신뢰도 +30·EXP +20${used('donate') ? ' · 완료' : ''}</span></button>
                             ${adNote}
                         </div>
                     </div>`;
