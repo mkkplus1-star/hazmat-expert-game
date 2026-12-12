@@ -23,6 +23,7 @@
 14. 고액 투자 3종: 연수(1,200,000원 · 체력 -15 · 1일 1회 · 기술사·실무 2문항 평가 → 만점 신뢰도 +160·EXP +200, 오답은 페널티 없이 소폭(문항당 +20/+30)), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(2,500,000원 1회 → 신뢰도 +300·위험도 -15%·EXP 없음), 구 저장본 호환
 15. 소액 안전기금 기부(장비·투자 모달, 250,000원 · 체력 -5 · 하루 1회 → 신뢰도 +30·EXP 없음)
 16. 장비·투자 4종 체력 소모: 연수 -15 · 스마트 안전관제 -15 · 고액 출연 -10 · 기부 -5 (체력 부족 시 버튼 disabled)
+17. 레벨업 곡선(기본 150 · ×1.20+70 · 구 저장본 마이그레이션) · 파견 성공 EXP 80+25×자격
 """
 import json
 import pathlib
@@ -442,6 +443,21 @@ def main():
     bd6 = btn(ctx, "investSmartSystem()")
     check(bool(bd6) and bd6['disabled'] is True, "체력 15 미만 → 스마트 안전관제 disabled")
 
+    print("[16-c] 레벨업 곡선(기본 150 · ×1.20+70) · 파견 EXP 상향")
+    ctx.eval("reset({level:1, exp:0, maxExp:150});")
+    check(ctx.eval("state.maxExp") == 150, "새 게임 Lv.1 필요 경험치 150", str(ctx.eval("state.maxExp")))
+    ctx.eval("gainExp(150);")
+    check(ctx.eval("state.level") == 2 and ctx.eval("state.maxExp") == 250, "Lv.2 필요 경험치 250 (150×1.20+70)", str(ctx.eval("state.maxExp")))
+    for _ in range(3):
+        ctx.eval("gainExp(state.maxExp);")
+    check(ctx.eval("state.level") == 5 and ctx.eval("state.maxExp") == 687, "Lv.5 필요 경험치 687", str(ctx.eval("state.maxExp")))
+    # 파견 성공 EXP: 80 + 자격×25 (이전 40 + 자격×10)
+    ctx.eval("reset({day:5, certIdx:4, level:10, maxExp:99999, trust:9999, money:0, stamina:100, auditsToday:0}); startExternalAudit();")
+    check('resolveAudit(true' in ctx.eval("stage()"), "파견 화면 진입")
+    x0 = ctx.eval("state.exp")
+    ctx.eval("resolveAudit(true, 100000, 15);")
+    check(ctx.eval("state.exp") - x0 >= 180, "파견 성공 EXP 상향(기술사 기준 180)", str(ctx.eval("state.exp") - x0))
+
     print("[17] 구 저장본(투자 기록 없음) 호환")
     ctx.eval("reset({day:12, certIdx:1, level:6, trust:800, money:300000, stamina:100}); delete state.trainingToday; delete state.smartSystem; delete state.bigDonation;")
     ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: state}));")
@@ -449,6 +465,11 @@ def main():
     check(ctx.eval("restoreSave()") is True, "복구 성공")
     check(ctx.eval("state.trainingToday") == 0 and ctx.eval("state.smartSystem") is False and ctx.eval("state.bigDonation") is False,
           "투자 필드 없는 저장본 → 기본값 복구")
+    # 구 저장본(곡선 세대 없음)은 복원 때 새 곡선으로 맞춘다
+    ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: {day:5, level:5, exp:0, maxExp:475, certIdx:1, trust:100, money:100000}}));")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    check(ctx.eval("restoreSave()") is True and ctx.eval("state.maxExp") == 687 and ctx.eval("state.expCurve") == 2,
+          "구 저장본(Lv.5) 복원 → 새 곡선 maxExp 687", str(ctx.eval("state.maxExp")))
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1

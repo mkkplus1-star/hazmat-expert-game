@@ -324,7 +324,8 @@
             agedYears: 0, // [노화] 만 40세 이후 이미 반영한 햇수 (중복 감소 방지)
             level: 1,
             exp: 0,
-            maxExp: 110,
+            maxExp: 150, // [밸런스] 2026-12-13: 초반 과속 완화(110 → 150), 대신 레벨업 배율을 ×1.20+32로 낮춰 후반 정체 해소
+            expCurve: 2, // [밸런스] 레벨업 곡선 세대 (구 저장본은 복원 때 새 곡선으로 맞춘다)
             money: 40000,
             trust: 0,
             stamina: 100,
@@ -372,12 +373,22 @@
         function restoreSave(){
             const d = loadSaveData();
             if(!d || !d.state) return false;
+            const savedCurve = d.state.expCurve; // [밸런스] 저장본의 레벨 곡선 세대(없으면 구 저장본)
             state = Object.assign(state, d.state);
             if (!(state.examToday >= 0)) state.examToday = 0; // 이전 버전 저장본(examToday 없음) 호환
             if (!(state.auditsToday >= 0)) state.auditsToday = 0; // 이전 버전 저장본(auditsToday 없음) 호환 — 파견 1일 1회
             if (!(state.trainingToday >= 0)) state.trainingToday = 0; // [투자] 구 저장본 호환
             if (typeof state.smartSystem !== 'boolean') state.smartSystem = false;
             if (typeof state.bigDonation !== 'boolean') state.bigDonation = false;
+            // [밸런스] 2026-12-13: 레벨업 곡선 교체(기본 150 · ×1.20+32) — 구 저장본도 같은 곡선으로 맞춘다
+            if (savedCurve !== 2) {
+                state.expCurve = 2;
+                let mx = 150;
+                const lv = Math.max(1, state.level || 1);
+                for (let i = 1; i < lv; i++) mx = Math.round(mx * 1.20 + 70);
+                state.maxExp = mx;
+                if (!(state.exp >= 0) || state.exp >= state.maxExp) state.exp = Math.min(state.exp || 0, mx - 1);
+            }
             syncAging(state); // 이전 버전 저장본(agedYears 없음)도 저장 시점 나이까지 노화를 따라잡는다
             return true;
         }
@@ -488,7 +499,7 @@
             while (state.exp >= state.maxExp) {
                 state.exp -= state.maxExp;
                 state.level++;
-                state.maxExp = Math.round(state.maxExp * 1.27 + 32); // [밸런스] 전 ×1.22+25 → 후 ×1.27+32
+                state.maxExp = Math.round(state.maxExp * 1.20 + 70); // [밸런스] 2026-12-13: ×1.27+32 → ×1.20+32 (초반 완만·후반 정체 완화)
                 state.maxStamina += 4; // [밸런스] 전 +5 → 후 +4
                 state.stamina = Math.min(state.maxStamina, state.stamina + 20); // [밸런스] 전 +25 → 후 +20
                 addLog(`🎉 <b>LEVEL UP! Lv.${state.level} 달성!</b> 최대 체력 +4, 체력 +20 회복!`, "text-yellow-300 font-bold");
@@ -3832,7 +3843,7 @@
                     state.money += p;
                     state.trust += t;
                     state.auditsDone++;
-                    const exp = gainExp(40 + state.certIdx * 10); // [밸런스] 전 80+25×자격 → 후 40+10×자격
+                    const exp = gainExp(80 + state.certIdx * 25); // [밸런스] 2026-12-13: 파견 EXP 상향(40+10×자격 → 80+25×자격: 최대 80 → 180)
                     addLog(`🏢 <b>[외부 안전감리 완료!]</b> 자문료 +${p.toLocaleString()}원, 신뢰도 +${t}, EXP +${exp}`, "text-emerald-400 font-bold");
                     renderIdleScreen(`<div class="bg-emerald-950/70 border border-emerald-500/50 p-3.5 rounded-xl text-xs text-emerald-200">🏢 완벽한 법령·설비 감리로 사업장 안전등급 상향! (+${p.toLocaleString()}원, 신뢰도 +${t}, EXP +${exp})</div>`);
                 } else {
