@@ -586,6 +586,7 @@
         }
 
         function renderIdleScreen(extraHtml = "") {
+            _patrolCostPending = false; // 순찰 화면을 벗어나면(답을 고르지 않고 돌아온 경우) 차감 예약을 지운다
             updateHUD();
             if (state.gameEnded) return;
             if (maybeOfferChief()) return; // 👑 총괄수석 임명 제안이 도착하면 제안 화면을 먼저 보여준다
@@ -888,17 +889,50 @@
         // ==========================================
         // 3. 현장 순찰 (기출+실무 융합 31종 + 대형산업재해 교훈 특보 10종)
         // ==========================================
+        // [밸런스] 2026-12-13: 순찰 체력 -35는 '순찰 진입'이 아니라 '문제 보기를 골라 답할 때' 1회 차감한다.
+        //  · 진입 시에는 state.stamina >= 35 인지만 확인하고, 답을 고르는 순간 차감한다.
+        //  · 답을 누르기 전에 새로고침해도 체력이 깎이지 않도록 차감 전에는 저장되는 값이 없다.
+        var _patrolCostPending = false; // 저장 대상 아님(메모리 전용) — 새로고침하면 자연히 풀린다
+
+        function _patrolSnapshotResolvers() {
+            var map = {};
+            Object.keys(window).forEach(function (k) {
+                if (/^resolve/.test(k) && typeof window[k] === 'function') map[k] = window[k];
+            });
+            return map;
+        }
+
+        // 이번 순찰 화면이 새로 만든 응답 콜백만 감싸서, 보기를 클릭하는 순간 체력을 1회 차감한다
+        function _patrolArmResolvers(prev) {
+            Object.keys(window).forEach(function (k) {
+                if (!/^resolve/.test(k) || typeof window[k] !== 'function') return;
+                if (prev[k] === window[k]) return;
+                var raw = window[k];
+                var wrapped = function () {
+                    _chargePatrolCost();
+                    return raw.apply(this, arguments);
+                };
+                window[k] = wrapped;
+            });
+        }
+
+        function _chargePatrolCost() {
+            if (!_patrolCostPending) return; // 중복 차감 방지
+            _patrolCostPending = false;
+            state.stamina = Math.max(0, state.stamina - 35); // [밸런스] 전 25 → 후 35 (하루 순찰 4회 → 2~3회)
+            updateHUD(); // 차감된 체력을 즉시 저장
+        }
+
         function startInspection() {
             if (state.stamina < 35 || state.gameEnded) return; // [밸런스] 전 25 → 후 35
-            state.stamina -= 35; // [밸런스] 전 25 → 후 35 (하루 순찰 4회 → 2~3회)
+            var prevResolvers = _patrolSnapshotResolvers();
+            _patrolCostPending = true;
             updateHUD();
 
-            if (Math.random() < 0.28) {
-                scenarioMajorAccident();
-                return;
-            }
+            if (Math.random() < 0.28) scenarioMajorAccident();
+            else SCENARIO_POOL[randInt(0, SCENARIO_POOL.length - 1)]();
 
-            SCENARIO_POOL[randInt(0, SCENARIO_POOL.length - 1)]();
+            _patrolArmResolvers(prevResolvers);
         }
 
         // 현장 순찰 시나리오 풀 (등록된 함수를 무작위로 1개 실행)

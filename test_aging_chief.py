@@ -79,6 +79,16 @@ function btnAttr(prefix){
   }
   return null;
 }
+function clickPatrolOption(){
+  var html = stage(), re = /<button[^>]*onclick="(resolve[A-Za-z0-9_]*\([^"]*\))"/g, m;
+  if ((m = re.exec(html))) { eval(m[1]); return m[1]; }
+  return null;
+}
+function savedStamina(){
+  var raw = localStorage.getItem('hazmatMasterSaveV1');
+  if (!raw) return null;
+  return JSON.parse(raw).state.stamina;
+}
 function clickBestChief(){
   var html = stage(), re = /<button[^>]*onclick="([^"]*answerChief[^"]*)"[^>]*>/g, m, best = null, bv = -1e9;
   while ((m = re.exec(html))) {
@@ -470,6 +480,33 @@ def main():
     ctx.eval("state = JSON.parse(INIT_STATE);")
     check(ctx.eval("restoreSave()") is True and ctx.eval("state.maxExp") == 687 and ctx.eval("state.expCurve") == 2,
           "구 저장본(Lv.5) 복원 → 새 곡선 maxExp 687", str(ctx.eval("state.maxExp")))
+
+    print("[18] 순찰 체력 -35 차감 시점 = 진입이 아니라 보기 선택")
+    ctx.eval("_savePaused = false; reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:100, maxStamina:100});")
+    ctx.eval("startInspection();")
+    check(ctx.eval("state.stamina") == 100, "순찰 진입만으로는 체력이 깎이지 않는다", str(ctx.eval("state.stamina")))
+    check("resolve" in (ctx.eval("stage()") or ""), "순찰 문제 화면(보기 버튼) 렌더")
+    check(ctx.eval("savedStamina()") == 100, "답을 고르기 전 저장본에도 체력 100 (새로고침해도 미리 차감 없음)", str(ctx.eval("savedStamina()")))
+    onc = ctx.eval("clickPatrolOption()")
+    check(bool(onc), "보기 클릭 실행", str(onc)[:40])
+    check(ctx.eval("state.stamina") == 65, "보기를 골라 답하면 체력 -35", str(ctx.eval("state.stamina")))
+    check(ctx.eval("savedStamina()") == 65, "차감된 체력이 즉시 저장", str(ctx.eval("savedStamina()")))
+    # 같은 순찰의 응답 콜백을 다시 호출해도 추가 차감은 없다(중복 차감 방지)
+    ctx.eval(onc)  # 같은 보기를 한 번 더 누른 상황
+    check(ctx.eval("state.stamina") == 65, "같은 순찰 응답 재호출 → 추가 차감 없음", str(ctx.eval("state.stamina")))
+    # 순찰 화면을 답하지 않고 벗어난 뒤에는 다른 응답 함수를 눌러도 차감되지 않는다
+    ctx.eval("reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:100, maxStamina:100}); startInspection(); renderIdleScreen(); scenarioClass3WaterBan(); window.resolveClass3(true);")
+    check(ctx.eval("state.stamina") == 100, "답 없이 벗어난 순찰의 차감 예약은 지워진다", str(ctx.eval("state.stamina")))
+    # 대형재해 특보도 보기 선택 시점에 차감
+    ctx.eval("reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:100, maxStamina:100});")
+    ctx.eval("var __mr = Math.random; Math.random = function(){ return 0.0; }; startInspection(); Math.random = __mr;")
+    check('resolveMajor(' in (ctx.eval("stage()") or ""), "대형재해 특보 화면 렌더")
+    check(ctx.eval("state.stamina") == 100, "특보 진입만으로는 무차감", str(ctx.eval("state.stamina")))
+    ctx.eval("clickPatrolOption();")
+    check(ctx.eval("state.stamina") == 65, "특보 보기 선택 → 체력 -35", str(ctx.eval("state.stamina")))
+    # 체력 35 미만은 종전대로 진입 불가
+    ctx.eval("reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:34, maxStamina:100}); startInspection();")
+    check(ctx.eval("state.stamina") == 34 and 'resolve' not in (ctx.eval("stage()") or ""), "체력 34 → 순찰 진입 차단(차감 없음)")
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1
