@@ -288,6 +288,13 @@ check('const SMART_ROYALTY = 150000;' in src and 'state.smartSystem ? SMART_ROYA
       '스마트 안전관제 매일 기술료 150,000원 유지')
 check('state.gameEnded || state.trainingToday >= 1' in src and 'state.trainingToday = 0;' in src,
       '연수 하루 1회 제한·nextDay 초기화 유지')
+check('const TRAINING_COST = 1200000;' in src and 'answerTraining(${o.ok})' in src,
+      '연수 = 1,200,000원 · 2문항 평가(만점 +200·+250) 유지')
+check('state.stamina < 10' in src and 'state.stamina < 15' in src and 'state.stamina < 5' in src
+      and src.count('state.stamina -=') >= 4,
+      '장비·투자 4종(연수·스마트 안전관제·고액 출연·기부) 체력 소모 유지')
+check('state.money < 250000 || state.stamina < 5' in src and 'gainExp(20)' not in src,
+      '안전기금 기부 25만 원 · 체력 -5 · EXP 없음 유지')
 check('adsenseClient' in src and 'h5Rewarded' in src, '광고 자리 설정 유지')
 check("'./sw.js'" in src, 'PWA 서비스워커 등록 유지')
 

@@ -20,8 +20,9 @@
 11. 한국위험물안전기술원장 출마 조건: 화공안전기술사(certIdx 4) · Lv.14 (기능장 3·Lv.13 이하 불가), 버튼·함수 가드 동기화
 12. 상무·CSO 진급 요건 상향: Lv.15 · 현장 점검 45회 · 기술사 (경계값 44↔45, Lv.14↔15)
 13. 순찰 신뢰도 하향(×0.24 + 6)과 대형재해 특보 +17, 총괄수석 요건 Lv.15 유지
-14. 고액 투자 3종: 연수(1,200,000원 · 체력 -15 · 1일 1회 · 기술사·실무 2문항 평가 → 만점 신뢰도 +200·EXP +250, 오답은 페널티 없이 소폭(+25/+35)), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(2,500,000원 1회 → 신뢰도 +300·위험도 -15%·EXP 없음), 구 저장본 호환
-15. 소액 안전기금 기부(장비·투자 모달, 250,000원 · 하루 1회 → 신뢰도 +30·EXP 없음)
+14. 고액 투자 3종: 연수(1,200,000원 · 체력 -15 · 1일 1회 · 기술사·실무 2문항 평가 → 만점 신뢰도 +160·EXP +200, 오답은 페널티 없이 소폭(문항당 +20/+30)), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(2,500,000원 1회 → 신뢰도 +300·위험도 -15%·EXP 없음), 구 저장본 호환
+15. 소액 안전기금 기부(장비·투자 모달, 250,000원 · 체력 -5 · 하루 1회 → 신뢰도 +30·EXP 없음)
+16. 장비·투자 4종 체력 소모: 연수 -15 · 스마트 안전관제 -15 · 고액 출연 -10 · 기부 -5 (체력 부족 시 버튼 disabled)
 """
 import json
 import pathlib
@@ -359,8 +360,8 @@ def main():
     check("answerTraining(true)" in ctx.eval("stage()"), "1문항 통과 → 2문항 화면")
     x0 = ctx.eval("state.exp")
     ctx.eval("answerTraining(false);")
-    check(ctx.eval("state.trust") == t0 + 125 and ctx.eval("state.exp") == x0 + 160,
-          "1문항 정답 + 1문항 오답 → 신뢰도 +125 · EXP +160 (오답도 조금 오름, 깎지 않음)",
+    check(ctx.eval("state.trust") == t0 + 100 and ctx.eval("state.exp") == x0 + 130,
+          "1문항 정답 + 1문항 오답 → 신뢰도 +100 · EXP +130 (오답도 조금 오름, 깎지 않음)",
           "%s / %s" % (ctx.eval("state.trust") - t0, ctx.eval("state.exp") - x0))
     check(ctx.eval("state.trainingToday") == 1, "연수 1일 1회 기록")
     check('openGearModal()' in ctx.eval("stage()"), "결과 화면에서 '장비·투자'로 돌아가기")
@@ -373,21 +374,27 @@ def main():
     ctx.eval("state.money = 5000000; state.stamina = 120;")
     tb2 = ctx.eval("state.trust"); xb2 = ctx.eval("state.exp")
     ctx.eval("investTraining(); answerTraining(true); answerTraining(true);")
-    check(ctx.eval("state.trust") == tb2 + 200 and ctx.eval("state.exp") == xb2 + 250,
-          "2문항 만점 → 신뢰도 +200 · EXP +250 (학습·연구니까 EXP 유지)",
+    check(ctx.eval("state.trust") == tb2 + 160 and ctx.eval("state.exp") == xb2 + 200,
+          "2문항 만점 → 신뢰도 +160 · EXP +200 (학습·연구니까 EXP 유지)",
           "%s / %s" % (ctx.eval("state.trust") - tb2, ctx.eval("state.exp") - xb2))
     # 모두 오답이어도 페널티 없이 아주 약간만 오른다
     ctx.eval("state.money = 5000000; state.stamina = 120; nextDay();")
     tx = ctx.eval("state.trust"); xx = ctx.eval("state.exp")
     ctx.eval("investTraining(); answerTraining(false); answerTraining(false);")
-    check(ctx.eval("state.trust") == tx + 50 and ctx.eval("state.exp") == xx + 70,
-          "2문항 모두 오답 → 신뢰도 +50 · EXP +70 (깎지 않고 소폭만)",
+    check(ctx.eval("state.trust") == tx + 40 and ctx.eval("state.exp") == xx + 60,
+          "2문항 모두 오답 → 신뢰도 +40 · EXP +60 (깎지 않고 소폭만)",
           "%s / %s" % (ctx.eval("state.trust") - tx, ctx.eval("state.exp") - xx))
     ctx.eval("state.stamina = 10; openGearModal();")
     b2 = btn(ctx, 'investTraining()')
     check(bool(b2) and b2['disabled'] is True, "체력 15 미만 → 연수 disabled")
     ctx.eval("state.stamina = 120; state.smartSystem = false; state.money = 20000000; investSmartSystem();")
     check(ctx.eval("state.smartSystem") is True and ctx.eval("state.money") == 13000000, "스마트 안전관제: 7,000,000원 · 도입 완료")
+    check(ctx.eval("state.stamina") == 105, "스마트 안전관제 체력 -15(구축·시운전)", str(ctx.eval("state.stamina")))
+    ctx.eval("state.stamina = 120; state.money = 20000000; investSmartSystem();")
+    check(ctx.eval("state.stamina") == 120, "스마트 안전관제는 1회성(체력 재차감 없음)")
+    ctx.eval("state.stamina = 120; state.money = 20000000;")
+    ctx.eval("state.bigDonation = false; investBigDonation();")
+    check(ctx.eval("state.stamina") == 110, "고액 출연 체력 -10(협약식)", str(ctx.eval("state.stamina")))
     mw = ctx.eval("getDailyWage()"); mc = ctx.eval("getDailyLivingCost()")
     before = ctx.eval("state.money")
     ctx.eval("nextDay();")
@@ -410,10 +417,11 @@ def main():
     ctx.eval("openGearModal();")
     bd = btn(ctx, "claimSponsor('donate')")
     check(bool(bd) and bd['disabled'] is False, "기부 버튼이 '장비·투자' 모달 안에서 활성", str(bd))
-    m1 = ctx.eval("state.money"); t1b = ctx.eval("state.trust"); x1 = ctx.eval("state.exp")
+    m1 = ctx.eval("state.money"); t1b = ctx.eval("state.trust"); x1 = ctx.eval("state.exp"); s1 = ctx.eval("state.stamina")
     ctx.eval("claimSponsor('donate');")
     check(ctx.eval("state.money") == m1 - 250000 and ctx.eval("state.trust") == t1b + 30,
           "소액 기부: 250,000원 · 신뢰도 +30", "%s / %s" % (ctx.eval("state.money") - m1, ctx.eval("state.trust") - t1b))
+    check(ctx.eval("state.stamina") == s1 - 5, "소액 기부 체력 -5", str(ctx.eval("state.stamina") - s1))
     check(ctx.eval("state.exp") == x1, "소액 기부 EXP 없음", str(ctx.eval("state.exp") - x1))
     check('id="gear-modal"' in ctx.eval("stage()"), "기부 후에도 모달 유지")
     m2 = ctx.eval("state.money")
@@ -425,6 +433,14 @@ def main():
     ctx.eval("state.money = 300000; nextDay(); openGearModal();")
     bd3 = btn(ctx, "claimSponsor('donate')")
     check(bool(bd3) and bd3['disabled'] is False, "다음 날 기부 다시 가능")
+    ctx.eval("state.stamina = 3; openGearModal();")
+    bd4 = btn(ctx, "claimSponsor('donate')")
+    check(bool(bd4) and bd4['disabled'] is True, "체력 5 미만 → 기부 disabled")
+    ctx.eval("state.money = 9000000; state.stamina = 5; openGearModal();")
+    bd5 = btn(ctx, "investBigDonation()")
+    check(bool(bd5) and bd5['disabled'] is True, "체력 10 미만 → 고액 출연 disabled")
+    bd6 = btn(ctx, "investSmartSystem()")
+    check(bool(bd6) and bd6['disabled'] is True, "체력 15 미만 → 스마트 안전관제 disabled")
 
     print("[17] 구 저장본(투자 기록 없음) 호환")
     ctx.eval("reset({day:12, certIdx:1, level:6, trust:800, money:300000, stamina:100}); delete state.trainingToday; delete state.smartSystem; delete state.bigDonation;")

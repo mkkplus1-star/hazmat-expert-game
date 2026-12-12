@@ -225,8 +225,8 @@ function dexStep(){
 var INVEST_RESERVE = 3000000;
 function investStep(){
   if (state.gameEnded) return false;
-  if (!state.bigDonation && state.money >= 2500000 + INVEST_RESERVE) { investBigDonation(); S.investDon++; return true; }
-  if (!state.smartSystem && state.money >= 7000000 + INVEST_RESERVE) { investSmartSystem(); S.investSys++; return true; }
+  if (!state.bigDonation && state.stamina >= 10 && state.money >= 2500000 + INVEST_RESERVE) { investBigDonation(); S.investDon++; return true; }
+  if (!state.smartSystem && state.stamina >= 15 && state.money >= 7000000 + INVEST_RESERVE) { investSmartSystem(); S.investSys++; return true; }
   return false;
 }
 function trainingStep(){
@@ -241,7 +241,7 @@ function dayActions(){
   var guard = 0, examsToday = 0, promosToday = 0;
   while (!state.gameEnded && guard++ < 120) {
     if (maybeAcceptChief()) continue;
-    if (state.riskGauge >= 55 && state.money >= 150000 && state.safetyToday < 2) {
+    if (state.riskGauge >= 55 && state.money >= 150000 && state.stamina >= 5 && state.safetyToday < 1) {
       doSafetyAction('purging'); S.safety++; continue;
     }
     if (tryChief()) continue;

@@ -336,7 +336,7 @@
             inspectionsDone: 0,
             auditsDone: 0,
             auditsToday: 0, // [밸런스] 추가: 일일 외부감리 횟수 (1회/일 제한용)
-            safetyToday: 0, // [밸런스] 추가: 일일 안전설비 정비 횟수 (2회/일 제한용)
+            safetyToday: 0, // [밸런스] 일일 안전진단 프로젝트 횟수 (2026-12-13 2회/일 → 1회/일)
             examToday: 0, // [밸런스] 추가: 오늘 자격시험 응시 횟수 (1회/일 제한용 · nextDay()에서 초기화)
             agencyTerms: 0,
             agencyLastFailed: false,
@@ -861,10 +861,11 @@
 
             // 안전기금 기부는 25만원 기부이므로 광고와 무관 — 단순 기부·기금출연은 경험치를 주지 않는다(2026-12-13)
             if (type === 'donate') {
-                if (state.money < 250000) return;
+                if (state.money < 250000 || state.stamina < 5) return;
                 state.money -= 250000;
+                state.stamina -= 5; // 기부처 방문·행사 참석 (2026-12-13)
                 state.trust += 30;
-                addLog(`🤝 <b>[안전기금 기부]</b> 250,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30)`, "text-emerald-300 font-bold");
+                addLog(`🤝 <b>[안전기금 기부]</b> 250,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30, 체력 -5)`, "text-emerald-300 font-bold");
                 state.sponsor[type]++;
                 updateHUD();
                 // '장비·투자' 모달에서 기부한 경우 모달을 닫지 않고 그 자리에서 숫자만 갱신한다
@@ -2220,54 +2221,55 @@
 
                     <div class="border-t border-slate-800 pt-2 text-[11px] font-bold text-indigo-300">🛡️ 현장 공정위험도 저감 & 안전진단 프로젝트</div>
 
-                    <button onclick="doSafetyAction('purging')" ${state.money < 150000 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="doSafetyAction('purging')" ${state.money < 150000 || state.stamina < 5 || state.safetyToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-emerald-300">🌬️ 전 공정 질소 치환(불활성화) & 정전기 본딩 정비 (150,000원)</div>
-                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20</div>
+                            <div class="text-xs font-black text-emerald-300">🌬️ 전 공정 질소 치환(불활성화) & 정전기 본딩 정비 (150,000원 · 체력 -5)</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20${state.safetyToday >= 1 ? ' · 오늘 정비 완료' : ''}</div>
                         </div>
-                        <span class="text-xs font-black text-emerald-400">실행</span>
+                        <span class="text-xs font-black text-emerald-400">${state.safetyToday >= 1 ? '완료' : (state.stamina < 5 ? '체력부족' : '실행')}</span>
                     </button>
 
-                    <button onclick="doSafetyAction('foam')" ${state.money < 350000 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="doSafetyAction('foam')" ${state.money < 350000 || state.stamina < 10 || state.safetyToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-amber-300">🚒 고정식 포소화설비·물분무헤드 노후 배관 전면 교체 (350,000원)</div>
-                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30, EXP +40</div>
+                            <div class="text-xs font-black text-amber-300">🚒 고정식 포소화설비·물분무헤드 노후 배관 전면 교체 (350,000원 · 체력 -10)</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30${state.safetyToday >= 1 ? ' · 오늘 정비 완료' : ''}</div>
                         </div>
-                        <span class="text-xs font-black text-amber-400">실행</span>
+                        <span class="text-xs font-black text-amber-400">${state.safetyToday >= 1 ? '완료' : (state.stamina < 10 ? '체력부족' : '실행')}</span>
                     </button>
+                    <div class="text-[10px] text-slate-500 font-bold">🛡️ 안전진단 프로젝트는 하루 1회만 가능합니다 (교대마감 후 초기화).</div>
 
                     <div class="border-t border-slate-800 pt-2 text-[11px] font-bold text-fuchsia-300">💼 고액 투자 · 성장 프로젝트 (모인 자금 쓰는 곳)</div>
 
                     <button onclick="investTraining()" ${state.money < TRAINING_COST || state.stamina < 15 || state.trainingToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-fuchsia-300">🎓 안전학회·해외 플랜트 연수 · R&D 논문 투자 (${TRAINING_COST.toLocaleString()}원)</div>
-                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +200·EXP +250 (오답도 조금은 오름)${state.trainingToday >= 1 ? ' · 오늘 완료' : ''}</div>
+                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +160·EXP +200 (오답도 조금은 오름)${state.trainingToday >= 1 ? ' · 오늘 완료' : ''}</div>
                         </div>
                         <span class="text-xs font-black text-fuchsia-400">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '평가 응시')}</span>
                     </button>
 
-                    <button onclick="investSmartSystem()" ${state.money < 7000000 || state.smartSystem ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-sky-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="investSmartSystem()" ${state.money < 7000000 || state.stamina < 15 || state.smartSystem ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-sky-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-sky-300">🛰️ 스마트 안전관제 시스템 · 특허 기술 사업화 (7,000,000원 · 1회)</div>
-                            <div class="text-[11px] text-slate-400">${state.smartSystem ? `도입 완료 · 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원` : `이후 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원 (은퇴까지)`}</div>
+                            <div class="text-xs font-black text-sky-300">🛰️ 스마트 안전관제 시스템 · 특허 기술 사업화 (7,000,000원 · 체력 -15 · 1회)</div>
+                            <div class="text-[11px] text-slate-400">${state.smartSystem ? `도입 완료 · 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원` : `구축·시운전 후 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원 (은퇴까지)`}</div>
                         </div>
-                        <span class="text-xs font-black text-sky-400">${state.smartSystem ? '도입완료' : '실행'}</span>
+                        <span class="text-xs font-black text-sky-400">${state.smartSystem ? '도입완료' : (state.stamina < 15 ? '체력부족' : '실행')}</span>
                     </button>
 
-                    <button onclick="investBigDonation()" ${state.money < 2500000 || state.bigDonation ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-emerald-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="investBigDonation()" ${state.money < 2500000 || state.stamina < 10 || state.bigDonation ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-emerald-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-emerald-300">🤝 안전기금 고액 출연 (2,500,000원 · 1회)</div>
-                            <div class="text-[11px] text-slate-400">${state.bigDonation ? '출연 완료' : '신뢰도 +300, 공정위험도 -15%'}</div>
+                            <div class="text-xs font-black text-emerald-300">🤝 안전기금 고액 출연 (2,500,000원 · 체력 -10 · 1회)</div>
+                            <div class="text-[11px] text-slate-400">${state.bigDonation ? '출연 완료' : '신뢰도 +300, 공정위험도 -15% (협약식 참석)'}</div>
                         </div>
-                        <span class="text-xs font-black text-emerald-400">${state.bigDonation ? '완료' : '실행'}</span>
+                        <span class="text-xs font-black text-emerald-400">${state.bigDonation ? '완료' : (state.stamina < 10 ? '체력부족' : '실행')}</span>
                     </button>
 
-                    <button onclick="claimSponsor('donate')" ${(state.gameEnded || (state.sponsor.day === state.day && state.sponsor.donate > 0) || state.money < 250000) ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-rose-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="claimSponsor('donate')" ${(state.gameEnded || (state.sponsor.day === state.day && state.sponsor.donate > 0) || state.money < 250000 || state.stamina < 5) ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-rose-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-rose-300">🤝 안전기금 기부 (250,000원 · 하루 1회)</div>
-                            <div class="text-[11px] text-slate-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '오늘 기부 완료' : '신뢰도 +30'}</div>
+                            <div class="text-xs font-black text-rose-300">🤝 안전기금 기부 (250,000원 · 체력 -5 · 하루 1회)</div>
+                            <div class="text-[11px] text-slate-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '오늘 기부 완료' : '신뢰도 +30 (기부처 방문)'}</div>
                         </div>
-                        <span class="text-xs font-black text-rose-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '완료' : '기부'}</span>
+                        <span class="text-xs font-black text-rose-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '완료' : (state.stamina < 5 ? '체력부족' : '기부')}</span>
                     </button>
                 </div>
             `;
@@ -2286,20 +2288,26 @@
             };
 
             window.doSafetyAction = (kind) => {
-                if (state.safetyToday >= 2) { addLog(`🛡️ <b>[안전설비 정비 한도]</b> 오늘 안전설비 정비는 2회까지만 가능합니다. (내일 초기화)`, "text-slate-400"); return; } // [밸런스] 추가: 2회/일 제한
-                if (kind === 'purging' && state.money >= 150000) {
+                // [밸런스] 2026-12-13: 2회/일 → 1회/일 (돈·체력으로 위험도·신뢰도를 연타로 우회하지 못하게)
+                if (state.safetyToday >= 1) { addLog(`🛡️ <b>[안전설비 정비 한도]</b> 오늘 안전진단 프로젝트는 1회만 가능합니다. (교대마감 후 초기화)`, "text-slate-400"); return; }
+                if (kind === 'purging') {
+                    if (state.money < 150000) { addLog(`🌬️ <b>[자금 부족]</b> 불활성화·본딩 정비에는 150,000원이 필요합니다.`, "text-slate-400"); return; }
+                    if (state.stamina < 5) { addLog(`🌬️ <b>[체력 부족]</b> 정비 작업에는 체력 5가 필요합니다.`, "text-slate-400"); return; }
                     state.money -= 150000;
+                    state.stamina -= 5;
                     state.riskGauge = Math.max(0, state.riskGauge - 25);
                     state.trust += 20; // [밸런스] 전 +60 → 후 +20
                     state.safetyToday++;
-                    addLog(`🌬️ <b>[불활성화 및 본딩 정비!]</b> 공정위험도 -25% 감소, 안전 신뢰도 +20!`, "text-emerald-300 font-bold");
-                } else if (kind === 'foam' && state.money >= 350000) {
+                    addLog(`🌬️ <b>[불활성화 및 본딩 정비!]</b> 공정위험도 -25% 감소, 안전 신뢰도 +20! (체력 -5)`, "text-emerald-300 font-bold");
+                } else if (kind === 'foam') {
+                    if (state.money < 350000) { addLog(`🚒 <b>[자금 부족]</b> 소화설비 교체에는 350,000원이 필요합니다.`, "text-slate-400"); return; }
+                    if (state.stamina < 10) { addLog(`🚒 <b>[체력 부족]</b> 배관 교체·시운전에는 체력 10이 필요합니다.`, "text-slate-400"); return; }
                     state.money -= 350000;
+                    state.stamina -= 10;
                     state.riskGauge = Math.max(0, state.riskGauge - 45);
                     state.trust += 30; // [밸런스] 전 +160 → 후 +30
-                    const exp = gainExp(40); // [밸런스] 전 90 → 후 40
                     state.safetyToday++;
-                    addLog(`🚒 <b>[소화설비 전면 교체!]</b> 공정위험도 -45% 대폭 하락, 신뢰도 +30, EXP +${exp}!`, "text-amber-300 font-bold");
+                    addLog(`🚒 <b>[소화설비 전면 교체!]</b> 공정위험도 -45% 대폭 하락, 신뢰도 +30 (체력 -10)`, "text-amber-300 font-bold");
                 }
                 updateHUD();
                 renderIdleScreen();
@@ -2308,10 +2316,10 @@
 
         // [투자] 학회·연수 — 돈만 내면 끝나지 않는다. 기술사·실무 2문항 평가를 통과한 만큼만 성과(신뢰도·EXP)가 나온다
         const TRAINING_COST = 1200000;
-        const TRAINING_TRUST_PER_Q = 100;  // 정답 문항 보상 (2문항 만점 = 신뢰도 +200)
-        const TRAINING_EXP_PER_Q = 125;    // 정답 문항 보상 (2문항 만점 = EXP +250)
-        const TRAINING_TRUST_WRONG_Q = 25; // 오답도 깎지 않고 아주 약간만 (2문항 모두 오답 = +50)
-        const TRAINING_EXP_WRONG_Q = 35;   // (2문항 모두 오답 = EXP +70)
+        const TRAINING_TRUST_PER_Q = 80;   // 정답 문항 보상 (2문항 만점 = 신뢰도 +160)
+        const TRAINING_EXP_PER_Q = 100;    // 정답 문항 보상 (2문항 만점 = EXP +200)
+        const TRAINING_TRUST_WRONG_Q = 20; // 오답도 깎지 않고 아주 약간만 (2문항 모두 오답 = +40)
+        const TRAINING_EXP_WRONG_Q = 30;   // (2문항 모두 오답 = EXP +60)
         function trainingPool() {
             const b = EXAM_BANKS[4]; // 화공안전기술사(최고 난도) 기출·실무 문항
             return [...b.written, ...b.practical];
@@ -2381,10 +2389,12 @@
         function investSmartSystem() {
             if (state.gameEnded || state.smartSystem) return;
             if (state.money < 7000000) { addLog(`🛰️ <b>[자금 부족]</b> 스마트 안전관제 도입에는 7,000,000원이 필요합니다.`, "text-slate-400"); return; }
+            if (state.stamina < 15) { addLog(`🛰️ <b>[체력 부족]</b> 스마트 안전관제 구축·시운전에는 체력 15가 필요합니다.`, "text-slate-400"); return; }
             state.money -= 7000000;
+            state.stamina -= 15; // 구축·시운전 (2026-12-13)
             state.smartSystem = true;
             state.trust += 200;
-            addLog(`🛰️ <b>[스마트 안전관제 시스템·특허 사업화]</b> 7,000,000원 투자 완료! 이후 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원, 신뢰도 +200`, "text-sky-300 font-bold");
+            addLog(`🛰️ <b>[스마트 안전관제 시스템·특허 사업화]</b> 7,000,000원 투자 완료! 이후 매일 기술료 +${SMART_ROYALTY.toLocaleString()}원, 신뢰도 +200 (체력 -15)`, "text-sky-300 font-bold");
             updateHUD();
             openGearModal();
         }
@@ -2392,11 +2402,13 @@
         function investBigDonation() {
             if (state.gameEnded || state.bigDonation) return;
             if (state.money < 2500000) { addLog(`🤝 <b>[자금 부족]</b> 고액 출연에는 2,500,000원이 필요합니다.`, "text-slate-400"); return; }
+            if (state.stamina < 10) { addLog(`🤝 <b>[체력 부족]</b> 고액 출연·기금 협약식 참석에는 체력 10이 필요합니다.`, "text-slate-400"); return; }
             state.money -= 2500000;
+            state.stamina -= 10; // 기금 협약식 참석 (2026-12-13)
             state.bigDonation = true;
             state.trust += 300;
             state.riskGauge = Math.max(0, state.riskGauge - 15);
-            addLog(`🤝 <b>[안전기금 고액 출연]</b> 2,500,000원 출연 → 신뢰도 +300, 위험도 -15%`, "text-emerald-300 font-bold");
+            addLog(`🤝 <b>[안전기금 고액 출연]</b> 2,500,000원 출연 → 신뢰도 +300, 위험도 -15% (체력 -10)`, "text-emerald-300 font-bold");
             updateHUD();
             openGearModal();
         }
