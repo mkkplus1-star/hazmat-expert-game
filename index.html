@@ -2982,7 +2982,7 @@
 
         // ==========================================
         // 6-0. 👑 국가안전대진단 총괄수석 = 임명직 (선거·지원 없음, 요건 충족 시 대통령실 영입 제안)
-        //      - 예전의 '도전 ➔' 직접 버튼을 없애고, 요건(기술사·Lv.16·신뢰도·만 35세)을 갖추면
+        //      - 예전의 '도전 ➔' 직접 버튼을 없애고, 요건(기술사·Lv.15·신뢰도·만 35세)을 갖추면
         //        대통령실 인선위원회의 임명 제안이 대기실에 도착한다. 수락해야 인사청문회가 시작된다.
         //      - 보류해도 막히지 않는다: 다음 날 다시 제안되고, 체력 70 미만이면 회복 후 도착한다.
         // ==========================================
@@ -2990,7 +2990,7 @@
             return 14000 + (state.agencyLastFailed ? 1000 : 0); // [밸런스] 14,000: 전 16,000 → 후 14,000 (90% 시뮬 도달률 3.3% → 13.3%)
         }
         function chiefEligible() {
-            return state.certIdx === 4 && state.level >= 16 && state.trust >= chiefRequiredTrust() && getCurrentAge() >= 35;
+            return state.certIdx === 4 && state.level >= 15 && state.trust >= chiefRequiredTrust() && getCurrentAge() >= 35; // [밸런스] 요건 레벨 Lv.16 → Lv.15 (2026-12-13)
         }
 
         function renderChiefOffer() {

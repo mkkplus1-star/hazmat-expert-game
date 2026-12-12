@@ -119,7 +119,7 @@ def main():
     check(ctx.eval("state.maxStamina") == 90, "160 → 90(하한)", str(ctx.eval("state.maxStamina")))
 
     print("[3] 총괄수석 = 히든 시나리오 (모달 목록 비노출)")
-    ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:150});")  # 만 37세
+    ctx.eval("reset({day:31, certIdx:4, level:15, trust:14000, maxStamina:150, stamina:150});")  # 만 37세 · Lv.15
     ctx.eval("openCareerModal();")
     modal = ctx.eval("stage()")
     check('도전 ➔' not in modal and 'startSafetyChiefCampaign' not in modal, "자격·공직 모달에 직접 도전 버튼 없음")
@@ -139,7 +139,7 @@ def main():
     check('📨 총괄수석 임명 제안 보류 중' in src3 or '임명 제안 보류 중' in src3, "보류 시 콜아웃은 유지")
 
     print("[4] 대기실 임명 제안 / 체력 부족 시 대기")
-    ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:40});")
+    ctx.eval("reset({day:31, certIdx:4, level:15, trust:14000, maxStamina:150, stamina:40});")
     txt = ctx.eval("idleText()")
     check('acceptChiefOffer' not in txt and '체력 70 이상이 되면' in txt, "체력 70 미만 → 제안 대신 대기 안내")
     ctx.eval("state.stamina = 120;")
@@ -184,9 +184,13 @@ def main():
     trusts = re.findall(r'trust: (\d+)', m.group(1))
     check(trusts == ['200', '650', '1400', '2600'], "기능사 200 · 산업기사 650 · 기능장 1,400 · 기술사 2,600", str(trusts))
 
-    print("[8] 총괄수석 임명 요건 신뢰도 14,000")
-    ctx.eval("reset({day:31, certIdx:4, level:16, trust:14000, maxStamina:150, stamina:150});")
+    print("[8] 총괄수석 임명 요건 신뢰도 14,000 · 레벨 Lv.15")
+    ctx.eval("reset({day:31, certIdx:4, level:15, trust:14000, maxStamina:150, stamina:150});")
     check(ctx.eval("chiefRequiredTrust()") == 14000, "요건 신뢰도 14,000", str(ctx.eval("chiefRequiredTrust()")))
+    check(ctx.eval("chiefEligible()") is True, "Lv.15 → 요건 충족")
+    ctx.eval("state.level = 14;")
+    check(ctx.eval("chiefEligible()") is False, "Lv.14 → 미충족(경계값)")
+    ctx.eval("state.level = 15;")
     check(ctx.eval("chiefEligible()") is True, "신뢰도 14,000 → 요건 충족")
     ctx.eval("state.trust = 13999;")
     check(ctx.eval("chiefEligible()") is False, "신뢰도 13,999 → 미충족(경계값)")
