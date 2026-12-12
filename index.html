@@ -2165,7 +2165,7 @@
                             <div class="text-xs font-black text-fuchsia-300">🎓 안전학회·해외 플랜트 연수 · R&D 논문 투자 (${TRAINING_COST.toLocaleString()}원)</div>
                             <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +160·EXP +200 (오답도 조금은 오름)</div>
                         </div>
-                        <span class="text-xs font-black text-fuchsia-400">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '평가 응시')}</span>
+                        <span class="text-xs font-black text-fuchsia-400 shrink-0 whitespace-nowrap">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '응시')}</span>
                     </button>
 
                     <button onclick="investSmartSystem()" ${state.money < 7000000 || state.stamina < 15 || state.smartSystem ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-sky-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
