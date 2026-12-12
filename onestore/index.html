@@ -2224,7 +2224,7 @@
                     <button onclick="doSafetyAction('purging')" ${state.money < 150000 || state.stamina < 5 || state.safetyToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-emerald-300">🌬️ 전 공정 질소 치환(불활성화) & 정전기 본딩 정비 (150,000원 · 체력 -5)</div>
-                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20${state.safetyToday >= 1 ? ' · 오늘 정비 완료' : ''}</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20</div>
                         </div>
                         <span class="text-xs font-black text-emerald-400">${state.safetyToday >= 1 ? '완료' : (state.stamina < 5 ? '체력부족' : '실행')}</span>
                     </button>
@@ -2232,7 +2232,7 @@
                     <button onclick="doSafetyAction('foam')" ${state.money < 350000 || state.stamina < 10 || state.safetyToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-amber-300">🚒 고정식 포소화설비·물분무헤드 노후 배관 전면 교체 (350,000원 · 체력 -10)</div>
-                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30${state.safetyToday >= 1 ? ' · 오늘 정비 완료' : ''}</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30</div>
                         </div>
                         <span class="text-xs font-black text-amber-400">${state.safetyToday >= 1 ? '완료' : (state.stamina < 10 ? '체력부족' : '실행')}</span>
                     </button>
@@ -2243,7 +2243,7 @@
                     <button onclick="investTraining()" ${state.money < TRAINING_COST || state.stamina < 15 || state.trainingToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-fuchsia-300">🎓 안전학회·해외 플랜트 연수 · R&D 논문 투자 (${TRAINING_COST.toLocaleString()}원)</div>
-                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +160·EXP +200 (오답도 조금은 오름)${state.trainingToday >= 1 ? ' · 오늘 완료' : ''}</div>
+                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +160·EXP +200 (오답도 조금은 오름)</div>
                         </div>
                         <span class="text-xs font-black text-fuchsia-400">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '평가 응시')}</span>
                     </button>
@@ -2267,7 +2267,7 @@
                     <button onclick="claimSponsor('donate')" ${(state.gameEnded || (state.sponsor.day === state.day && state.sponsor.donate > 0) || state.money < 250000 || state.stamina < 5) ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-rose-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-rose-300">🤝 안전기금 기부 (250,000원 · 체력 -5 · 하루 1회)</div>
-                            <div class="text-[11px] text-slate-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '오늘 기부 완료' : '신뢰도 +30 (기부처 방문)'}</div>
+                            <div class="text-[11px] text-slate-400">신뢰도 +30 (기부처 방문)</div>
                         </div>
                         <span class="text-xs font-black text-rose-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '완료' : (state.stamina < 5 ? '체력부족' : '기부')}</span>
                     </button>
@@ -2310,7 +2310,7 @@
                     addLog(`🚒 <b>[소화설비 전면 교체!]</b> 공정위험도 -45% 대폭 하락, 신뢰도 +30 (체력 -10)`, "text-amber-300 font-bold");
                 }
                 updateHUD();
-                renderIdleScreen();
+                if (document.getElementById('gear-modal')) openGearModal(); else renderIdleScreen();
             };
         }
 
