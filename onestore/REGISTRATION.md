@@ -30,7 +30,7 @@
 
 ## 3. 배포 페이지 (`work/hazmat-expert-game/onestore/`)
 
-- `index.html` — 웹판 원문(`../index.html`, 217문항·노화·총괄수석 14,000)에서 생성. `build.py`가 만든 산출물(커밋 대상).
+- `index.html` — 웹판 원문(`../index.html`, 217문항·노화·총괄수석 12,000·상무 CSO Lv.15/점검 45·고액 투자 3종)에서 생성. `build.py`가 만든 산출물(커밋 대상).
 - `build.py` — 변환 내용:
   1. `<head>`에 `window.__ONESTORE_BUILD__ = true`
   2. `AD_CONFIG.mode='onestore'` + `AD_CONFIG.onestore.placements`(빈 값) 추가
