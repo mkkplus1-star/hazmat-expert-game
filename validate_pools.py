@@ -272,6 +272,10 @@ src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').read_text
 check('shuffleArray(CORP_PROMOTION_SCENARIOS[targetRankIdx]).slice(0, 3)' in src,
       '승진 심사는 풀에서 3문항만 추출(문항 수·만점 기준 유지)')
 check('if (state.examToday >= 1)' in src, '자격시험 하루 1회 제한 유지')
+check('if (state.auditsToday >= 1)' in src and 'state.auditsToday = (state.auditsToday || 0) + 1' in src,
+      '타 사업장 파견 하루 1회 제한 유지')
+check('state.auditsToday = 0;' in src, '파견 횟수 nextDay() 초기화 유지')
+check('state.certIdx >= 4 && state.level >= 14' in src, '기술원장 출마 조건(화공안전기술사 · Lv.14) 유지')
 check('const AGING_PER_YEAR = 3;' in src, '노화 상수(연 -3) 유지')
 check('14000 + (state.agencyLastFailed ? 1000 : 0)' in src, '총괄수석 요건 신뢰도 14,000 유지')
 check('adsenseClient' in src and 'h5Rewarded' in src, '광고 자리 설정 유지')

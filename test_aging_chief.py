@@ -15,6 +15,9 @@
  7. 자격시험 신뢰도 요구: 200 / 650 / 1,400 / 2,600
  8. 총괄수석 임명 요건 신뢰도 14,000 (13,999 불가 · 임기 실패 패널티 포함 시 15,000 · 모달 표시도 일치)
  9. 자격시험 하루 1회: 응시하면 같은 날 2회차 불가('오늘 응시 완료'·disabled), nextDay() 후 재응시 가능, 구 저장본 호환
+10. 타 사업장 파견 하루 1회: 1회 파견 후 같은 날 버튼 disabled·'오늘 파견 완료' 표시, 함수 직접 호출도 차단
+    (체력·수당 재차감 없음), nextDay() 후 재파견 가능, 구 저장본(파견 기록 없음) 호환
+11. 한국위험물안전기술원장 출마 조건: 화공안전기술사(certIdx 4) · Lv.14 (기능장 3·Lv.13 이하 불가), 버튼·함수 가드 동기화
 """
 import json
 import pathlib
@@ -243,6 +246,71 @@ def main():
     ctx.eval("state = JSON.parse(INIT_STATE);")
     ctx.eval("restoreSave();")
     check(ctx.eval("state.examToday") == 1, "응시 기록도 저장·복구(새로고침해도 하루 1회 유지)", str(ctx.eval("state.examToday")))
+
+    print("[11] 타 사업장 파견 하루 1회 제한")
+    ctx.eval("reset({day:5, certIdx:1, level:4, trust:200, money:200000, stamina:100});")
+    ctx.eval("openCareerModal();")
+    b = btn(ctx, 'startExternalAudit(')
+    check(bool(b) and b['disabled'] is False, "조건 충족 · 오늘 미파견 → 파견 버튼 활성")
+    modal = ctx.eval("stage()")
+    check('파견 ➔' in modal and '1일 1회' in modal, "버튼 라벨 '파견 ➔' 및 조건에 '1일 1회' 표시")
+    ctx.eval("startExternalAudit();")
+    check(ctx.eval("state.auditsToday") == 1, "파견 시작 시 auditsToday 1", str(ctx.eval("state.auditsToday")))
+    check(ctx.eval("state.stamina") == 65, "파견 체력 -35", str(ctx.eval("state.stamina")))
+    ctx.eval("openCareerModal();")
+    b2 = btn(ctx, 'startExternalAudit(')
+    check(bool(b2) and b2['disabled'] is True, "같은 날 2회차 파견 버튼 disabled")
+    modal = ctx.eval("stage()")
+    check('오늘 파견 완료' in modal and '하루 1회' in modal, "'오늘 파견 완료' 표시 + 안내 문구")
+    money_before = ctx.eval("state.money")
+    stam_before = ctx.eval("state.stamina")
+    ctx.eval("startExternalAudit();")
+    check(ctx.eval("state.auditsToday") == 1, "함수 직접 호출도 2회차 차단(auditsToday 유지)", str(ctx.eval("state.auditsToday")))
+    check(ctx.eval("state.stamina") == stam_before and ctx.eval("state.money") == money_before, "2회차 차단 시 체력·자문료 재차감 없음")
+    loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
+    check('파견 한도' in loghtml, "차단 로그 출력")
+    ctx.eval("nextDay();")
+    check(ctx.eval("state.auditsToday") == 0, "nextDay() → auditsToday 초기화")
+    ctx.eval("state.stamina = 100; openCareerModal();")
+    b3 = btn(ctx, 'startExternalAudit(')
+    check(bool(b3) and b3['disabled'] is False, "다음 날 다시 파견 가능")
+    ctx.eval("state.stamina = 20; openCareerModal();")
+    b4 = btn(ctx, 'startExternalAudit(')
+    check(bool(b4) and b4['disabled'] is True and '체력부족' in ctx.eval("stage()"), "체력 35 미만 → '체력부족' 표시·disabled")
+
+    print("[12] 구 저장본(파견 기록 없음) 호환")
+    ctx.eval("reset({day:12, certIdx:1, level:6, trust:800, money:300000, stamina:100}); delete state.auditsToday;")
+    ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: state}));")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    check(ctx.eval("restoreSave()") is True, "복구 성공")
+    check(ctx.eval("state.auditsToday") == 0, "auditsToday 없는 저장본 → 0으로 복구", str(ctx.eval("state.auditsToday")))
+    ctx.eval("state.auditsToday = 1; saveGame();")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    ctx.eval("restoreSave();")
+    check(ctx.eval("state.auditsToday") == 1, "파견 기록도 저장·복구(새로고침해도 하루 1회 유지)", str(ctx.eval("state.auditsToday")))
+
+    print("[13] 한국위험물안전기술원장 출마 조건 = 화공안전기술사 · Lv.14")
+    ctx.eval("reset({day:61, certIdx:4, level:14, trust:9000, money:500000, stamina:120});")
+    ctx.eval("openCareerModal();")
+    b = btn(ctx, 'startAgencyElection(')
+    check(bool(b) and b['disabled'] is False, "기술사 · Lv.14 → 원장 출마 버튼 활성")
+    modal = ctx.eval("stage()")
+    check('화공안전기술사 · Lv.14' in modal, "조건 문구 '화공안전기술사 · Lv.14' 표기")
+    check('Lv.11' not in modal and 'Lv.12' not in modal, "잔재 문구 Lv.11/Lv.12 없음")
+    ctx.eval("state.level = 13; openCareerModal();")
+    b2 = btn(ctx, 'startAgencyElection(')
+    check(bool(b2) and b2['disabled'] is True, "Lv.13 → 출마 버튼 disabled")
+    ctx.eval("state.level = 14; state.certIdx = 3; openCareerModal();")
+    b3 = btn(ctx, 'startAgencyElection(')
+    check(bool(b3) and b3['disabled'] is True, "기능장(certIdx 3) → 출마 버튼 disabled")
+    stam_before = ctx.eval("state.stamina")
+    ctx.eval("startAgencyElection();")
+    check(ctx.eval("state.stamina") == stam_before and ctx.eval("state.agencyTerms") == 0,
+          "버튼 우회 직접 호출도 차단(체력·임기 변화 없음)")
+    loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
+    check('원장 출마 자격 미달' in loghtml, "차단 로그 출력")
+    ctx.eval("state.certIdx = 4; state.stamina = 120; startAgencyElection();")
+    check('answerAgencyVote' in ctx.eval("stage()"), "기술사 · Lv.14 → 실제 선출 절차 진입")
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1
