@@ -36,10 +36,10 @@
   2. `AD_CONFIG.mode='onestore'` + `AD_CONFIG.onestore.placements`(빈 값) 추가
   3. `loadAdSense`·`renderWebBanner` 본문 제거 → 산출물에 `adsbygoogle`·`pagead2.googlesyndication`·`daumcdn` 문자열 **0건**
   4. 상·하단 배너 자리(`#ad-top`·`#ad-bottom`) `display:none`
-  5. 지면 ID가 없으면 `markLimited()` → `.sponsor-ad-btn` 3개 숨김 + 안내 문구, `claimSponsor`도 가드. **안전기금 기부는 광고와 무관해 유지**(한 줄 전체 폭)
+  5. 지면 ID가 없으면 `markLimited()` → `.sponsor-ad-btn` 3개 숨김 + 안내 문구, `claimSponsor`도 가드. **안전기금 기부(25만 원)는 광고와 무관**하며 2026-12-13부터 `장비·투자` 모달 안에 있어 이 빌드에서도 그대로 동작
   6. PWA 배선(매니페스트·서비스워커) 제거, canonical을 `/onestore/`로, `one-bridge.js` 모듈 태그 삽입
 - `one-bridge.js` — 원스토어 H5 SDK v1.2.0 로드·초기화(`createSDK → initializeAsync → setLoadingProgress(100) → startGameAsync`), pause/resume/exit에서 `pagehide` 저장 훅, `onBackPressed`, `window.__ONESTORE_ADS__` 노출. **`PLACEMENTS`가 지면 ID 자리**.
-- `check_build.py` — 로컬/라이브 공용 브라우저 검증(플래그·브리지·배너 숨김·보상 버튼 숨김·기부 유지·외부 광고 요청 0·콘솔 에러 0·순찰 진입).
+- `check_build.py` — 로컬/라이브 공용 브라우저 검증(플래그·브리지·배너 숨김·보상 버튼 숨김·`장비·투자` 모달 안 기부/고액 출연 노출·외부 광고 요청 0·콘솔 에러 0·순찰 진입).
 - `shoot.py` — 스토어 스크린샷 촬영(430×764 → 720×1280).
 - 재생성: `python3 onestore/build.py`
 

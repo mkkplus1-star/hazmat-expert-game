@@ -829,24 +829,24 @@
             return map[reason] || '광고를 불러오지 못했습니다.';
         }
 
-        // [프로신고러] 광고 보상 3종(EXP·체력·지원금, 하루 한도) → '안전 캠페인 후원' / 공익재단 기부(30만원→명성+110) → '안전기금 기부' (각색, 소액·하루 각 1회 보조 수단)
+        // [프로신고러] 광고 보상 3종(EXP·체력·지원금, 하루 한도) → '안전 캠페인 후원'
+        //   (안전기금 기부는 광고가 아니라 자금을 쓰는 선택지라 '장비·투자' 모달 안으로 옮겼다 — 2026-12-13)
         function sponsorCardHtml() {
             const usedToday = state.sponsor.day === state.day;
             const used = (k) => usedToday && state.sponsor[k] > 0;
             const dis = (k) => (state.gameEnded || used(k) || _sponsorBusy) ? 'disabled' : '';
             const adBadgeText = adsLimited ? '원스토어 · 광고 준비 중' : (adConfigured() ? '광고 연결됨' : '광고 자리(승인 전)');
-            const adNote = adsLimited ? '<div class="col-span-2 text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2">원스토어 리워드 광고 지면을 준비하고 있습니다. 지금은 캠페인 후원 없이 플레이합니다.</div>' : '';
+            const adNote = adsLimited ? '<div class="col-span-3 text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2">원스토어 리워드 광고 지면을 준비하고 있습니다. 지금은 캠페인 후원 없이 플레이합니다.</div>' : '';
             return `
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-left space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="text-xs font-black text-amber-300">🎁 안전 캠페인 후원 · 안전기금 기부 (하루 각 1회)</div>
+                            <div class="text-xs font-black text-amber-300">🎁 안전 캠페인 후원 (하루 각 1회)</div>
                             <span class="ad-badge-sm-hide text-[9px] font-bold text-slate-500 shrink-0 whitespace-nowrap">${adBadgeText}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5">
+                        <div class="grid grid-cols-3 gap-1.5">
                             <button onclick="claimSponsor('exp')" ${dis('exp')} class="sponsor-ad-btn btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +25${used('exp') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('stamina')" ${dis('stamina')} class="sponsor-ad-btn btn-game bg-sky-700 hover:bg-sky-600 text-white font-black py-2 rounded-lg text-xs">💧 캠페인 시청<br><span class="text-[10px] opacity-80">체력 +20${used('stamina') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('money')" ${dis('money')} class="sponsor-ad-btn btn-game bg-amber-700 hover:bg-amber-600 text-white font-black py-2 rounded-lg text-xs">💰 캠페인 시청<br><span class="text-[10px] opacity-80">지원금 +20,000원${used('money') ? ' · 완료' : ''}</span></button>
-                            <button onclick="claimSponsor('donate')" ${(state.gameEnded || used('donate') || state.money < 150000) ? 'disabled' : ''} class="btn-game${adsLimited ? ' col-span-2' : ''} bg-rose-700 hover:bg-rose-600 text-white font-black py-2 rounded-lg text-xs">🤝 안전기금 기부<br><span class="text-[10px] opacity-80">15만원 → 신뢰도 +30·EXP +20${used('donate') ? ' · 완료' : ''}</span></button>
                             ${adNote}
                         </div>
                     </div>`;
@@ -859,16 +859,16 @@
             if (state.sponsor.day !== state.day) state.sponsor = { day: state.day, exp: 0, stamina: 0, money: 0, donate: 0 };
             if (state.sponsor[type] > 0) return;
 
-            // 안전기금 기부는 15만원 기부이므로 광고와 무관 — 기존 로직 그대로
+            // 안전기금 기부는 25만원 기부이므로 광고와 무관 — 단순 기부·기금출연은 경험치를 주지 않는다(2026-12-13)
             if (type === 'donate') {
-                if (state.money < 150000) return;
-                state.money -= 150000;
+                if (state.money < 250000) return;
+                state.money -= 250000;
                 state.trust += 30;
-                const e = gainExp(20);
-                addLog(`🤝 <b>[안전기금 기부]</b> 150,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30, EXP +${e})`, "text-emerald-300 font-bold");
+                addLog(`🤝 <b>[안전기금 기부]</b> 250,000원 기부로 안전문화 확산에 기여했습니다! (신뢰도 +30)`, "text-emerald-300 font-bold");
                 state.sponsor[type]++;
                 updateHUD();
-                renderIdleScreen();
+                // '장비·투자' 모달에서 기부한 경우 모달을 닫지 않고 그 자리에서 숫자만 갱신한다
+                if (document.getElementById('gear-modal')) openGearModal(); else renderIdleScreen();
                 return;
             }
 
@@ -2196,7 +2196,7 @@
             const stamLv = state.upgrades.stamina;
 
             document.getElementById('game-stage').innerHTML = `
-                <div class="w-full max-w-md space-y-2.5">
+                <div id="gear-modal" class="w-full max-w-md space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="bg-indigo-500/20 text-indigo-300 text-xs font-black px-3 py-1 rounded-full">🧯 장비 · 설비 · 고액 투자</span>
                         <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
@@ -2238,12 +2238,12 @@
 
                     <div class="border-t border-slate-800 pt-2 text-[11px] font-bold text-fuchsia-300">💼 고액 투자 · 성장 프로젝트 (모인 자금 쓰는 곳)</div>
 
-                    <button onclick="investTraining()" ${state.money < 2000000 || state.stamina < 15 || state.trainingToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="investTraining()" ${state.money < TRAINING_COST || state.stamina < 15 || state.trainingToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-fuchsia-300">🎓 공정안전 학회·해외 플랜트 연수 · R&D 논문 투자 (2,000,000원)</div>
-                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 신뢰도 +200, EXP +250${state.trainingToday >= 1 ? ' · 오늘 완료' : ''}</div>
+                            <div class="text-xs font-black text-fuchsia-300">🎓 안전학회·해외 플랜트 연수 · R&D 논문 투자 (${TRAINING_COST.toLocaleString()}원)</div>
+                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +200·EXP +250 (오답도 조금은 오름)${state.trainingToday >= 1 ? ' · 오늘 완료' : ''}</div>
                         </div>
-                        <span class="text-xs font-black text-fuchsia-400">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '실행')}</span>
+                        <span class="text-xs font-black text-fuchsia-400">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '평가 응시')}</span>
                     </button>
 
                     <button onclick="investSmartSystem()" ${state.money < 7000000 || state.smartSystem ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-sky-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
@@ -2254,12 +2254,20 @@
                         <span class="text-xs font-black text-sky-400">${state.smartSystem ? '도입완료' : '실행'}</span>
                     </button>
 
-                    <button onclick="investBigDonation()" ${state.money < 3000000 || state.bigDonation ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-emerald-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                    <button onclick="investBigDonation()" ${state.money < 2500000 || state.bigDonation ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-emerald-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-xs font-black text-emerald-300">🤝 안전기금 고액 출연 (3,000,000원 · 1회)</div>
-                            <div class="text-[11px] text-slate-400">${state.bigDonation ? '출연 완료' : '신뢰도 +300, EXP +300, 공정위험도 -15%'}</div>
+                            <div class="text-xs font-black text-emerald-300">🤝 안전기금 고액 출연 (2,500,000원 · 1회)</div>
+                            <div class="text-[11px] text-slate-400">${state.bigDonation ? '출연 완료' : '신뢰도 +300, 공정위험도 -15%'}</div>
                         </div>
                         <span class="text-xs font-black text-emerald-400">${state.bigDonation ? '완료' : '실행'}</span>
+                    </button>
+
+                    <button onclick="claimSponsor('donate')" ${(state.gameEnded || (state.sponsor.day === state.day && state.sponsor.donate > 0) || state.money < 250000) ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-rose-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
+                        <div>
+                            <div class="text-xs font-black text-rose-300">🤝 안전기금 기부 (250,000원 · 하루 1회)</div>
+                            <div class="text-[11px] text-slate-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '오늘 기부 완료' : '신뢰도 +30'}</div>
+                        </div>
+                        <span class="text-xs font-black text-rose-400">${(state.sponsor.day === state.day && state.sponsor.donate > 0) ? '완료' : '기부'}</span>
                     </button>
                 </div>
             `;
@@ -2298,19 +2306,76 @@
             };
         }
 
-        // [투자] 고액 자금 선택지 3종 — 직관적인 버튼 하나씩, 별도 시스템 없이 상태값만 쓴다
+        // [투자] 학회·연수 — 돈만 내면 끝나지 않는다. 기술사·실무 2문항 평가를 통과한 만큼만 성과(신뢰도·EXP)가 나온다
+        const TRAINING_COST = 1200000;
+        const TRAINING_TRUST_PER_Q = 100;  // 정답 문항 보상 (2문항 만점 = 신뢰도 +200)
+        const TRAINING_EXP_PER_Q = 125;    // 정답 문항 보상 (2문항 만점 = EXP +250)
+        const TRAINING_TRUST_WRONG_Q = 25; // 오답도 깎지 않고 아주 약간만 (2문항 모두 오답 = +50)
+        const TRAINING_EXP_WRONG_Q = 35;   // (2문항 모두 오답 = EXP +70)
+        function trainingPool() {
+            const b = EXAM_BANKS[4]; // 화공안전기술사(최고 난도) 기출·실무 문항
+            return [...b.written, ...b.practical];
+        }
         function investTraining() {
             if (state.gameEnded || state.trainingToday >= 1) { addLog(`🎓 <b>[연수 한도]</b> 학회·연수 투자는 하루 1회까지입니다. (다음 날 다시 가능)`, "text-slate-400"); return; }
             if (state.stamina < 15) { addLog(`🎓 <b>[체력 부족]</b> 연수 참가에는 체력 15가 필요합니다.`, "text-slate-400"); return; }
-            if (state.money < 2000000) { addLog(`🎓 <b>[자금 부족]</b> 학회·연수 투자에는 2,000,000원이 필요합니다.`, "text-slate-400"); return; }
-            state.money -= 2000000;
+            if (state.money < TRAINING_COST) { addLog(`🎓 <b>[자금 부족]</b> 학회·연수 참가비는 ${TRAINING_COST.toLocaleString()}원입니다.`, "text-slate-400"); return; }
+            state.money -= TRAINING_COST;
             state.stamina -= 15;
             state.trainingToday = (state.trainingToday || 0) + 1;
-            state.trust += 200;
-            const exp = gainExp(250);
-            addLog(`🎓 <b>[해외 플랜트 연수·R&D 논문 투자]</b> 2,000,000원 투자 → 신뢰도 +200, EXP +${exp} (체력 -15)`, "text-fuchsia-300 font-bold");
             updateHUD();
-            openGearModal();
+            saveGame(); // 평가 도중 새로고침해도 오늘 참가 기록이 유지되도록
+
+            const picked = shuffleArray(trainingPool()).slice(0, 2).map(item => ({ q: item.q, opts: shuffleArray(item.opts) }));
+            let idx = 0, right = 0, trustSum = 0, expSum = 0;
+
+            function renderTrainingStep() {
+                const cur = picked[idx];
+                document.getElementById('game-stage').innerHTML = `
+                    <div class="w-full max-w-md space-y-3 text-center">
+                        <div class="flex justify-between items-center bg-fuchsia-950/90 border border-fuchsia-500/50 px-3 py-1.5 rounded-full text-xs">
+                            <span class="font-black text-fuchsia-300">🎓 안전학회 발표 평가 (${idx + 1}/${picked.length})</span>
+                            <span class="font-black text-emerald-300">통과 ${right}문항</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
+                        <div class="space-y-2">
+                            ${cur.opts.map(o => `<button onclick="answerTraining(${o.ok})" class="btn-game w-full bg-slate-800 hover:bg-fuchsia-900/40 border border-slate-700 p-3 rounded-xl text-xs text-left font-bold text-white">${o.text}</button>`).join('')}
+                        </div>
+                        <p class="text-[11px] text-slate-500">정답 문항 신뢰도 +${TRAINING_TRUST_PER_Q}·EXP +${TRAINING_EXP_PER_Q} / 오답 문항도 신뢰도 +${TRAINING_TRUST_WRONG_Q}·EXP +${TRAINING_EXP_WRONG_Q} (깎지 않음)</p>
+                    </div>
+                `;
+            }
+
+            window.answerTraining = (ok) => {
+                if (ok) {
+                    right++;
+                    trustSum += TRAINING_TRUST_PER_Q;
+                    expSum += TRAINING_EXP_PER_Q;
+                } else {
+                    // 틀려도 깎지 않는다 — 아주 약간만 오른다
+                    trustSum += TRAINING_TRUST_WRONG_Q;
+                    expSum += TRAINING_EXP_WRONG_Q;
+                }
+                idx++;
+                if (idx < picked.length) return renderTrainingStep();
+
+                const trust = trustSum;
+                state.trust += trust;
+                const exp = gainExp(expSum);
+                const head = right === picked.length ? '🎓 학회 발표 전원 통과!' : (right > 0 ? '🎓 학회 발표 일부 통과' : '🎓 학회 발표 전원 오답');
+                addLog(`🎓 <b>[${head}]</b> ${right}/${picked.length}문항 → 신뢰도 +${trust}, EXP +${exp} (참가비 ${TRAINING_COST.toLocaleString()}원 · 체력 -15)`, right ? "text-fuchsia-300 font-bold" : "text-slate-400 font-bold");
+                updateHUD();
+                renderIdleScreen(`
+                    <div class="bg-fuchsia-950/70 border border-fuchsia-500/50 p-3.5 rounded-xl text-left text-xs space-y-1.5">
+                        <div class="font-black text-fuchsia-300 text-sm">${head}</div>
+                        <div class="text-white">평가 통과 ${right} / ${picked.length}문항 → 신뢰도 +${trust}, EXP +${exp}</div>
+                        <div class="text-slate-400 pt-1 border-t border-fuchsia-800/60">참가비 ${TRAINING_COST.toLocaleString()}원 · 체력 -15는 평가 결과와 무관하게 소모됩니다. (오답도 신뢰도·EXP가 조금씩 오릅니다)</div>
+                        <button onclick="openGearModal()" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2 rounded-lg text-[11px] font-black text-white">🧯 장비·투자로 돌아가기</button>
+                    </div>
+                `);
+            };
+
+            renderTrainingStep();
         }
 
         function investSmartSystem() {
@@ -2326,13 +2391,12 @@
 
         function investBigDonation() {
             if (state.gameEnded || state.bigDonation) return;
-            if (state.money < 3000000) { addLog(`🤝 <b>[자금 부족]</b> 고액 출연에는 3,000,000원이 필요합니다.`, "text-slate-400"); return; }
-            state.money -= 3000000;
+            if (state.money < 2500000) { addLog(`🤝 <b>[자금 부족]</b> 고액 출연에는 2,500,000원이 필요합니다.`, "text-slate-400"); return; }
+            state.money -= 2500000;
             state.bigDonation = true;
             state.trust += 300;
             state.riskGauge = Math.max(0, state.riskGauge - 15);
-            const exp = gainExp(300);
-            addLog(`🤝 <b>[안전기금 고액 출연]</b> 3,000,000원 출연 → 신뢰도 +300, 위험도 -15%, EXP +${exp}`, "text-emerald-300 font-bold");
+            addLog(`🤝 <b>[안전기금 고액 출연]</b> 2,500,000원 출연 → 신뢰도 +300, 위험도 -15%`, "text-emerald-300 font-bold");
             updateHUD();
             openGearModal();
         }

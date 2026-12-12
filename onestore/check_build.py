@@ -2,7 +2,8 @@
 
 확인 항목
  1) __ONESTORE_BUILD__ 플래그 · one-bridge(모듈) 로드 · 원스토어 광고 지면 상태
- 2) 상·하단 배너 자리 숨김, 지면 ID 발급 전 캠페인 후원 3버튼 숨김, 안전기금 기부 유지
+ 2) 상·하단 배너 자리 숨김, 지면 ID 발급 전 캠페인 후원 3버튼 숨김,
+    안전기금 기부(25만 원)는 '장비·투자' 모달 안에서 유지
  3) 외부 광고(애드센스·애드핏) 네트워크 요청 0건, 콘솔 에러·pageerror 0건
  4) 게임 진행(현장 순찰 진입) 확인
 사용: python3 onestore/check_build.py <URL> <출력PNG접두>
@@ -49,6 +50,7 @@ async def main():
                 const btn = (sel) => document.querySelector(sel);
                 const adBtns = [...document.querySelectorAll('.sponsor-ad-btn')].map(b => ({ text: b.innerText.split('\\n')[0], visible: vis(b) }));
                 const donate = [...document.querySelectorAll('button')].filter(b => /안전기금 기부/.test(b.innerText))[0] || null;
+                const bigDonation = [...document.querySelectorAll('button')].filter(b => /안전기금 고액 출연/.test(b.innerText))[0] || null;
                 const ads = window.__ONESTORE_ADS__ || null;
                 return {
                     title: document.title,
@@ -58,7 +60,8 @@ async def main():
                     adTopVisible: vis(document.getElementById('ad-top')),
                     adBottomVisible: vis(document.getElementById('ad-bottom')),
                     adButtons: adBtns, adButtonsHidden: adBtns.length === 3 && adBtns.every(b => b.visible === false),
-                    donateVisible: donate ? vis(donate) : null,
+                    donateOnIdle: !!donate,
+                    bigDonationOnIdle: !!bigDonation,
                     noteShown: /리워드 광고 지면을 준비하고 있습니다/.test(document.body.innerText),
                     badge: (document.querySelector('.ad-badge-sm-hide') || {}).textContent || null,
                     state: { day: state.day, level: state.level, stamina: state.stamina, money: state.money },
@@ -69,6 +72,38 @@ async def main():
         )
         await page.screenshot(path=OUT + "-boot.png")
         await page.screenshot(path=OUT + "-boot-full.png", full_page=True)
+
+        # '장비·투자' 모달: 안전기금 기부(25만 원)·고액 출연(250만 원)이 이 안에 있는지
+        gear = {}
+        try:
+            await page.click("#btn-gear", timeout=5000)
+            await page.wait_for_timeout(600)
+            gear = await page.evaluate(
+                """() => {
+                    const vis = (el) => { if (!el) return null; const s = getComputedStyle(el); return !(s.display === 'none' || s.visibility === 'hidden'); };
+                    const byText = (re) => [...document.querySelectorAll('#game-stage button')].filter(b => re.test(b.innerText))[0] || null;
+                    const donate = byText(/안전기금 기부/), big = byText(/안전기금 고액 출연/);
+                    return {
+                        modalOpen: !!document.getElementById('gear-modal'),
+                        donateVisible: donate ? vis(donate) : null,
+                        donateText: donate ? donate.innerText.replace(/\\s+/g, ' ').trim() : null,
+                        donateDisabled: donate ? donate.disabled : null,
+                        bigVisible: big ? vis(big) : null,
+                        bigText: big ? big.innerText.replace(/\\s+/g, ' ').trim() : null,
+                        bigDisabled: big ? big.disabled : null,
+                    };
+                }"""
+            )
+            await page.screenshot(path=OUT + "-gear.png")
+        except Exception as e:
+            gear = {"error": str(e)}
+
+        # 모달 닫고 순찰 검증으로 복귀
+        try:
+            await page.evaluate("() => renderIdleScreen()")
+            await page.wait_for_timeout(300)
+        except Exception:
+            pass
 
         # 게임 진행: 현장 순찰 진입 → 문제 화면
         played = {}
@@ -91,13 +126,14 @@ async def main():
     result = {
         "url": URL,
         "boot": boot,
+        "gear": gear,
         "patrol": played,
         "pageerrors": errors,
         "console_error_count": len([c for c in console if c.startswith("error")]),
         "console_tail": console[-12:],
         "ad_requests": ad_requests,
         "request_hosts": sorted(h for h in hosts if h),
-        "screenshots": [OUT + "-boot.png", OUT + "-boot-full.png", OUT + "-patrol.png"],
+        "screenshots": [OUT + "-boot.png", OUT + "-boot-full.png", OUT + "-gear.png", OUT + "-patrol.png"],
     }
     print(json.dumps(result, ensure_ascii=False, indent=1))
 

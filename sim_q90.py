@@ -225,14 +225,16 @@ function dexStep(){
 var INVEST_RESERVE = 3000000;
 function investStep(){
   if (state.gameEnded) return false;
-  if (!state.bigDonation && state.money >= 3000000 + INVEST_RESERVE) { investBigDonation(); S.investDon++; return true; }
+  if (!state.bigDonation && state.money >= 2500000 + INVEST_RESERVE) { investBigDonation(); S.investDon++; return true; }
   if (!state.smartSystem && state.money >= 7000000 + INVEST_RESERVE) { investSmartSystem(); S.investSys++; return true; }
   return false;
 }
 function trainingStep(){
   if (state.gameEnded || state.trainingToday >= 1 || state.stamina < 15) return false;
-  if (state.money < 2000000 + INVEST_RESERVE) return false;
-  investTraining(); S.training++; return true;
+  if (state.money < 1200000 + INVEST_RESERVE) return false;
+  investTraining(); S.training++;
+  answerFlow(); // 학회 발표 평가(기술사·실무 2문항) — 정답률 ACC 그대로 적용
+  return true;
 }
 
 function dayActions(){
@@ -247,7 +249,7 @@ function dayActions(){
     if (promosToday < 1 && tryPromote()) { promosToday++; continue; }
     if (tryAgency()) continue;
     if (state.auditsToday < 1 && tryAudit()) continue;
-    if (trainingStep()) continue; // [투자] 연수(신뢰도 +300)를 순찰보다 먼저
+    if (trainingStep()) continue; // [투자] 연수(1,200,000원 · 2문항 평가 → 최대 신뢰도 +200·EXP +250)를 순찰보다 먼저
     if (tryPatrol()) continue;
     break;
   }

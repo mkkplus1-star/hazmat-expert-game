@@ -8,7 +8,8 @@
   2. AD_CONFIG.mode 를 'onestore' 로 고정하고 지면 ID 자리(빈 값)를 만든다.
   3. 외부 광고(구글 애드센스) 로더·배너 렌더를 제거한다(원스토어는 인앱 광고만 허용).
   4. 상단·하단 배너 자리를 숨기고, 지면 ID가 없으면 캠페인 후원 3버튼을 숨긴다
-     (광고 없는 보상 지급 방지). 안전기금 기부는 광고와 무관하므로 그대로 둔다.
+     (광고 없는 보상 지급 방지). 안전기금 기부는 광고와 무관한 자금 선택지라
+     '장비·투자' 모달 안에 있어 이 빌드에서도 그대로 둔다(광고 지면과 무관).
   5. 원스토어 브리지(one-bridge.js) 태그를 넣고 PWA(매니페스트·서비스워커) 배선을 뺀다.
 - 실행 URL: https://mkkplus1-star.github.io/hazmat-expert-game/onestore/
 """
@@ -297,14 +298,15 @@ for name, note in EXTERNAL_AD_FUNCS.items():
         sys.exit("%s 함수를 찾지 못했습니다" % name)
     html = out
 
-# 7) 후원 카드: 지면 발급 전에는 광고 버튼 3종 숨김(기부는 유지)
+# 7) 후원 카드: 지면 발급 전에는 광고 버튼 3종 숨김 + 안내 한 줄
+#    (안전기금 기부는 '장비·투자' 모달 안으로 옮겨져 후원 카드 레이아웃과 무관하다)
 badge_old = "            const adBadgeText = adConfigured() ? '광고 연결됨' : '광고 자리(승인 전)';"
 if html.count(badge_old) != 1:
     sys.exit("후원 카드 배지 앵커를 찾지 못했습니다")
 html = html.replace(
     badge_old,
     "            const adBadgeText = adsLimited ? '원스토어 · 광고 준비 중' : (adConfigured() ? '광고 연결됨' : '광고 자리(승인 전)');\n"
-    "            const adNote = adsLimited ? '<div class=\"col-span-2 text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2\">원스토어 리워드 광고 지면을 준비하고 있습니다. 지금은 캠페인 후원 없이 플레이합니다.</div>' : '';",
+    "            const adNote = adsLimited ? '<div class=\"col-span-3 text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2\">원스토어 리워드 광고 지면을 준비하고 있습니다. 지금은 캠페인 후원 없이 플레이합니다.</div>' : '';",
     1,
 )
 for kind, cls in (("exp", "bg-emerald-700"), ("stamina", "bg-sky-700"), ("money", "bg-amber-700")):
@@ -312,15 +314,11 @@ for kind, cls in (("exp", "bg-emerald-700"), ("stamina", "bg-sky-700"), ("money"
     if html.count(old) != 1:
         sys.exit("후원 버튼(%s) 앵커를 찾지 못했습니다" % kind)
     html = html.replace(old, '<button onclick="claimSponsor(\'%s\')" ${dis(\'%s\')} class="sponsor-ad-btn btn-game %s' % (kind, kind, cls), 1)
-donate_old = "${used('donate') ? ' · 완료' : ''}</span></button>"
-if html.count(donate_old) != 1:
-    sys.exit("기부 버튼 앵커를 찾지 못했습니다")
-html = html.replace(donate_old, donate_old + "\n                            ${adNote}", 1)
-# 지면 발급 전에는 기부 버튼이 카드 한 줄을 다 쓰도록 (빈 반쪽 방지)
-donate_cls_old = 'class="btn-game bg-rose-700 hover:bg-rose-600'
-if html.count(donate_cls_old) != 1:
-    sys.exit("기부 버튼 클래스 앵커를 찾지 못했습니다")
-html = html.replace(donate_cls_old, 'class="btn-game${adsLimited ? \' col-span-2\' : \'\'} bg-rose-700 hover:bg-rose-600', 1)
+# 안내 문구는 숨겨진 3버튼 자리(3칸 그리드)에 한 줄로 들어간다
+note_anchor = "지원금 +20,000원${used('money') ? ' · 완료' : ''}</span></button>"
+if html.count(note_anchor) != 1:
+    sys.exit("후원 카드 안내 문구 앵커를 찾지 못했습니다")
+html = html.replace(note_anchor, note_anchor + "\n                            ${adNote}", 1)
 
 # 8) claimSponsor 가드 — 지면 발급 전에는 광고 보상 요청 자체를 막는다
 guard_anchor = """            if (type !== 'exp' && type !== 'stamina' && type !== 'money') return;
@@ -386,7 +384,7 @@ checks = [
     ("보상 수신 확인", "getRewardStatus" in html),
     ("배너 자리 숨김", "function hideAllAdAreas()" in html),
     ("보상 버튼 숨김", "sponsor-ad-btn" in html),
-    ("기부 버튼 유지", "claimSponsor('donate')" in html),
+    ("기부 버튼 유지(장비·투자 모달)", "claimSponsor('donate')" in html and 'id="gear-modal"' in html),
     ("애드센스 제거", "adsbygoogle" not in html and "pagead2.googlesyndication" not in html),
     ("광고 호스트 문자열 0", "googlesyndication" not in html and "daumcdn" not in html),
     ("PWA 배선 제거", "PWA-STORE" not in html and "manifest.webmanifest" not in html),
