@@ -1,7 +1,7 @@
 # 위험물 전문가 키우기 — 원스토어(ONE store) Web 상품 판매정보 입력값 (ko-KR)
 
 기준: ONEconsole `Web 상품관리 > 판매정보` (상품제목 50자·한줄설명 100자·상품설명 3,000자·키워드 20자/칸·공백 불가).
-작성 2026-12-13 · 최종 갱신 2026-12-13(원장 선임 절차 고증 — 공모 지원 → 임원추천위원회 심사 → 소방청장 임명 반영). 실행 URL `https://mkkplus1-star.github.io/hazmat-expert-game/onestore/`
+작성 2026-12-13 · 최종 갱신 2026-12-13(원장 선임 절차 고증 — 공모 지원 → 임원추천위원회 심사 → 소방청장 임명 반영 · 같은 문구로 ONEconsole `판매정보` 콘솔 저장 완료 10:27 KST, 상품설명 1,282자). 실행 URL `https://mkkplus1-star.github.io/hazmat-expert-game/onestore/`
 
 ## 상품제목 (필수, 최대 50자)
 위험물 전문가 키우기: 현장 안전지킴이
