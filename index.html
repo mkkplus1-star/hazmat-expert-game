@@ -225,6 +225,62 @@
             { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 15, reqInsp: 45 } // [밸런스] 2026-12-13: Lv.14·점검 36 → Lv.15·점검 45 (기술원장 조건 상향 후 CSO 92~99% 쏠림 완화)
         ];
 
+        // ==========================================
+        // [경력] 실제 국가기술자격(큐넷) 실무경력 요건 — 게임 2일 = 실무 1년 (하루 = 반년)
+        //   위험물기능사   : 응시 경력 제한 없음
+        //   위험물산업기사 : 기능사 취득 후 실무 1년
+        //   위험물기능장   : 산업기사 취득 후 실무 5년 (또는 기능사 취득 후 7년)
+        //   화공안전기술사 : 기능장 취득자는 경력 제한 없이 응시 가능
+        // ==========================================
+        const DAYS_PER_YEAR = 2;
+        const CERT_CAREER = [
+            null, // 0: 무자격
+            null, // 1: 위험물기능사 — 제한 없음
+            { from: 1, years: 1 }, // 2: 위험물산업기사
+            { from: 2, years: 5, alt: { from: 1, years: 7 } }, // 3: 위험물기능장 (산업기사 5년 또는 기능사 7년)
+            { from: 3, years: 0 } // 4: 화공안전기술사 — 기능장 취득자 경력 제한 없음
+        ];
+
+        function certAcquiredDay(certIdx) {
+            const d = state.certAcquiredDays && state.certAcquiredDays[certIdx];
+            return (typeof d === 'number' && d >= 1) ? d : null;
+        }
+        // 자격 취득일부터 경과한 실무경력(일수) — 취득 기록이 없으면 -1
+        function certCareerDays(certIdx) {
+            const d = certAcquiredDay(certIdx);
+            return d === null ? -1 : Math.max(0, state.day - d);
+        }
+        function certCareerYears(certIdx) {
+            const days = certCareerDays(certIdx);
+            return days < 0 ? null : days / DAYS_PER_YEAR;
+        }
+        function yearsText(y) {
+            return String(Math.round(y * 10) / 10).replace(/\.0$/, '') + '년';
+        }
+        // 경력 요건 충족 — 기능장은 '산업기사 후 5년'과 '기능사 후 7년' 중 하나만 넘으면 된다
+        function certCareerMet(certIdx) {
+            const req = CERT_CAREER[certIdx];
+            if (!req) return true;
+            if (state.certIdx < req.from) return false; // 기산이 되는 하위 자격을 실제로 보유해야 경력이 인정된다
+            const met = (r) => {
+                const y = certCareerYears(r.from);
+                return y !== null && y >= r.years;
+            };
+            return met(req) || !!(req.alt && met(req.alt));
+        }
+        // UI 문구 — 예: '산업기사 취득 후 실무경력 5년 (현재 3년) 또는 기능사 취득 후 실무경력 7년 (현재 9년)'
+        function certCareerLabel(certIdx) {
+            const req = CERT_CAREER[certIdx];
+            if (!req) return '';
+            const part = (r) => {
+                const y = certCareerYears(r.from);
+                const now = y === null ? '미취득' : '현재 ' + yearsText(y);
+                return `${CERT_LEVELS[r.from].name} 취득 후 실무경력 ${yearsText(r.years)} (${now})`;
+            };
+            if (req.years === 0) return `${CERT_LEVELS[req.from].name} 취득자 — 경력 제한 없음`;
+            return req.alt ? `${part(req)} 또는 ${part(req.alt)}` : part(req);
+        }
+
         // [투자] 고액 자금 선택지 (수백만 원 단위 · 선택은 플레이어 몫)
         const SMART_ROYALTY = 150000; // 스마트 안전관제·특허 사업화 후 매일 기술료
 
@@ -341,6 +397,7 @@
             debtDays: 0,
             riskGauge: 10,
             certIdx: 0,
+            certAcquiredDays: {}, // [경력] 자격별 취득 일차 { certIdx: day } — 실무경력 기산일
             corpRankIdx: 0,
             inspectionsDone: 0,
             auditsDone: 0,
@@ -378,6 +435,24 @@
         }
         function hasSave(){ const d = loadSaveData(); return !!(d && d.state && !d.state.gameEnded); }
         function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+        // [경력] 구 저장본 호환: 자격 취득일 기록이 없으면
+        //  - 지금 보유한 자격은 오늘 취득한 것으로 보고,
+        //  - 그 아래 자격은 해당 응시 경력 요건만큼 앞선 날로 채운다(이미 지나온 요건은 충족된 상태로 이어하기).
+        function restoreCertCareers(s) {
+            if (!s.certAcquiredDays || typeof s.certAcquiredDays !== 'object') s.certAcquiredDays = {};
+            const n = Math.max(0, Math.min(4, s.certIdx || 0));
+            if (n < 1) return;
+            if (!(s.certAcquiredDays[n] >= 1)) s.certAcquiredDays[n] = s.day;
+            for (let i = n - 1; i >= 1; i--) {
+                if (s.certAcquiredDays[i] >= 1) continue;
+                const req = CERT_CAREER[i + 1];
+                const gap = req ? req.years * DAYS_PER_YEAR : 0;
+                s.certAcquiredDays[i] = Math.max(1, s.certAcquiredDays[i + 1] - gap);
+            }
+            for (let i = 1; i <= n; i++) if (s.certAcquiredDays[i] > s.day) s.certAcquiredDays[i] = s.day;
+        }
+
         function restoreSave(){
             const d = loadSaveData();
             if(!d || !d.state) return false;
@@ -398,6 +473,7 @@
                 if (!(state.exp >= 0) || state.exp >= state.maxExp) state.exp = Math.min(state.exp || 0, mx - 1);
             }
             syncAging(state); // 이전 버전 저장본(agedYears 없음)도 저장 시점 나이까지 노화를 따라잡는다
+            restoreCertCareers(state); // [경력] 구 저장본(자격 취득일 없음)도 경력 요건을 계산할 수 있게 채운다
             return true;
         }
         function continueGame(){
@@ -3233,14 +3309,17 @@
             const nextCertIdx = state.certIdx + 1;
             const certReqs = [
                 null,
-                { lv: 4, trust: 200, dex: 4, fee: 50000, title: "위험물기능사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 신뢰도 400 → 200 (상향 전 수준으로 하향)
-                { lv: 8, trust: 650, dex: 7, fee: 120000, title: "위험물산업기사 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 신뢰도 1,000 → 650
-                { lv: 12, trust: 1400, dex: 10, fee: 250000, title: "위험물기능장 (필기 3문항 ➔ 실기 3문항)" }, // [밸런스] 신뢰도 2,200 → 1,400
-                { lv: 14, trust: 2600, dex: 12, fee: 500000, title: "화공안전기술사 (1차 3문항 ➔ 구술 3문항)" }, // [밸런스] 신뢰도 4,000 → 2,600 · 응시 레벨 Lv.15 → Lv.14 (2026-12-13)
+                { lv: 4, trust: 200, dex: 4, fee: 50000, title: "위험물기능사 (필기 3문항 ➔ 실기 3문항)" }, // 응시 경력 제한 없음
+                { lv: 7, trust: 500, dex: 6, fee: 120000, title: "위험물산업기사 (필기 3문항 ➔ 실기 3문항)" }, // [경력] 기능사 취득 후 실무 1년
+                { lv: 10, trust: 1000, dex: 9, fee: 250000, title: "위험물기능장 (필기 3문항 ➔ 실기 3문항)" }, // [경력] 산업기사 후 5년(또는 기능사 후 7년)
+                { lv: 14, trust: 2200, dex: 12, fee: 500000, title: "화공안전기술사 (1차 3문항 ➔ 구술 3문항)" }, // [경력] 기능장 취득자는 경력 제한 없음 · 레벨 Lv.14 유지
             ];
             const req = certReqs[nextCertIdx];
             const examDoneToday = state.examToday >= 1; // [밸런스] 자격시험은 하루(턴) 1회 — 응시하면 합격·불합격과 무관하게 그날은 끝
-            const canExam = req && !examDoneToday && state.level >= req.lv && state.trust >= req.trust && dexCount >= req.dex && state.money >= req.fee && state.stamina >= 40;
+            const careerMet = certCareerMet(nextCertIdx); // [경력] 실제 큐넷 실무경력 요건
+            const careerLabel = req ? certCareerLabel(nextCertIdx) : '';
+            const canExam = req && !examDoneToday && careerMet && state.level >= req.lv && state.trust >= req.trust && dexCount >= req.dex && state.money >= req.fee && state.stamina >= 40;
+            const certStatus = examDoneToday ? '오늘 응시 완료' : (!careerMet ? '경력미달' : (canExam ? '응시 ➔' : '조건미달'));
 
             const nextCorpIdx = state.corpRankIdx + 1;
             const nextCorp = CORP_RANKS[nextCorpIdx];
@@ -3281,10 +3360,12 @@
                             <div>
                                 <div class="text-sm font-black text-amber-300">📜 ${req.title}</div>
                                 <div class="text-[11px] text-amber-100/80">조건: Lv.${req.lv} · 신뢰도 ${req.trust.toLocaleString()} · 도감 ${req.dex}종 (${dexCount}/${req.dex}) · 응시료 ${req.fee.toLocaleString()}원 · 체력 -40 · 1일&nbsp;1회</div>
+                                <div class="text-[11px] font-bold ${careerMet ? 'text-emerald-300' : 'text-rose-300'}">🗓️ 실무경력: ${careerLabel}${careerMet ? ' · 충족' : ''}</div>
                             </div>
-                            <span class="text-xs font-black ${examDoneToday ? 'text-slate-400' : 'text-amber-300'} shrink-0 ml-2">${examDoneToday ? '오늘 응시 완료' : (canExam ? '응시 ➔' : '조건미달')}</span>
+                            <span class="text-xs font-black ${examDoneToday || !careerMet ? 'text-slate-400' : 'text-amber-300'} shrink-0 ml-2">${certStatus}</span>
                         </button>
                         ${examDoneToday ? `<div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left">🕛 오늘 자격시험은 이미 응시했습니다. 시험은 하루 1회만 볼 수 있고, <b>교대마감</b> 후 다음 날 다시 응시할 수 있습니다.</div>` : ''}
+                        ${!examDoneToday && !careerMet ? `<div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left">🗓️ <b>실무경력 미달</b> — 국가기술자격 응시자격(큐넷) 기준으로 경력을 채워야 합니다. 자격 취득일부터 <b>게임 2일 = 실무 1년</b>으로 쌓이고, <b>교대마감</b>으로 하루를 넘기면 늘어납니다.</div>` : ''}
                     ` : `
                         <div class="bg-emerald-950/70 border border-emerald-500/50 p-2.5 rounded-xl text-xs text-emerald-200 font-bold text-center">
                             👑 최고 등급 국가기술자격 [화공안전기술사] 취득 완료!
@@ -3307,6 +3388,8 @@
                         </div>
                         <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canAgency ? '출마 ➔' : '조건미달'}</span>
                     </button>
+
+                    ${state.certIdx >= 1 ? `<div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left">📜 현재 자격: <b class="text-amber-200">${CERT_LEVELS[state.certIdx].name}</b> · ${certAcquiredDay(state.certIdx) === null ? '경력 기산일 미기록' : `D${certAcquiredDay(state.certIdx)} 취득 · 실무경력 ${yearsText(certCareerYears(state.certIdx))}`} <span class="text-slate-500">(게임 2일 = 실무 1년)</span></div>` : ''}
                 </div>
             `;
         }
@@ -3685,6 +3768,11 @@
                 return;
             }
             if (state.stamina < 40 || state.money < fee) return;
+            if (!certCareerMet(targetCertIdx)) { // [경력] 실무경력 요건 미달 — 버튼 비활성화를 우회해도 막는다
+                addLog(`🗓️ <b>[응시 자격 미달]</b> ${CERT_LEVELS[targetCertIdx].name} 응시에는 ${certCareerLabel(targetCertIdx)} 경력이 필요합니다. 경력은 자격 취득일부터 쌓입니다(게임 2일 = 실무 1년).`, "text-slate-400");
+                renderIdleScreen();
+                return;
+            }
             state.stamina -= 40;
             state.money -= fee;
             state.examToday = (state.examToday || 0) + 1; // 응시 시작 시 소모(합격·불합격 무관)
@@ -3738,16 +3826,19 @@
                     renderExamStep();
                 } else if (score >= 5) {
                     state.certIdx = targetCertIdx;
+                    if (!state.certAcquiredDays || typeof state.certAcquiredDays !== 'object') state.certAcquiredDays = {};
+                    state.certAcquiredDays[targetCertIdx] = state.day; // [경력] 취득일 기록 — 이날부터 실무경력이 산정된다
                     const cert = CERT_LEVELS[targetCertIdx];
                     const bonusTrust = 80 * targetCertIdx; // [밸런스] 전 200×자격 → 후 80×자격
                     state.trust += bonusTrust;
                     const exp = gainExp(200 * targetCertIdx); // [밸런스] 전 280×자격 → 후 200×자격
-                    addLog(`🎊 <b>[국가기술자격 최종 합격 (${score}/6)!]</b> <b>${cert.name}</b> 취득! 일일 자격수당 ${cert.wage.toLocaleString()}원으로 상향!`, "text-amber-300 font-bold");
+                    addLog(`🎊 <b>[국가기술자격 최종 합격 (${score}/6)!]</b> <b>${cert.name}</b> 취득! 일일 자격수당 ${cert.wage.toLocaleString()}원으로 상향! (실무경력 기산 D${state.day})`, "text-amber-300 font-bold");
                     renderIdleScreen(`
                         <div class="bg-amber-950/80 border border-amber-500/60 p-4 rounded-xl text-left text-xs space-y-1.5">
                             <div class="font-black text-amber-300 text-sm">🎊 축하합니다! [${cert.name}] 최종 합격! (${score}/6문항 정답)</div>
                             <div class="text-white">승급 자격: <b>${cert.title}</b> (일일 총 급여·수당 +${getDailyWage().toLocaleString()}원)</div>
                             <div class="text-emerald-300">보상: 안전 신뢰도 +${bonusTrust} / EXP +${exp}</div>
+                            <div class="text-slate-300">🗓️ 실무경력 기산일 D${state.day} — 다음 자격 요건은 이날부터 쌓입니다 (게임 2일 = 실무 1년)</div>
                         </div>
                     `);
                 } else {

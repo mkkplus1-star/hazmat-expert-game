@@ -201,7 +201,7 @@ def main():
     src = pathlib.Path(path).read_text(encoding='utf-8')
     m = re.search(r'const certReqs = \[(.*?)\];', src, re.S)
     trusts = re.findall(r'trust: (\d+)', m.group(1))
-    check(trusts == ['200', '650', '1400', '2600'], "기능사 200 · 산업기사 650 · 기능장 1,400 · 기술사 2,600", str(trusts))
+    check(trusts == ['200', '500', '1000', '2200'], "기능사 200 · 산업기사 500 · 기능장 1,000 · 기술사 2,200", str(trusts))
 
     print("[8] 총괄수석 임명 요건 신뢰도 12,000 · 레벨 Lv.15")
     ctx.eval("reset({day:31, certIdx:4, level:15, trust:12000, maxStamina:150, stamina:150});")
@@ -507,6 +507,77 @@ def main():
     # 체력 35 미만은 종전대로 진입 불가
     ctx.eval("reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:34, maxStamina:100}); startInspection();")
     check(ctx.eval("state.stamina") == 34 and 'resolve' not in (ctx.eval("stage()") or ""), "체력 34 → 순찰 진입 차단(차감 없음)")
+
+    print("[19] 실무경력 요건 (실제 큐넷 응시자격 · 게임 2일 = 실무 1년)")
+    ctx.eval("reset({day:5, certIdx:1, certAcquiredDays:{1:5}, level:8, trust:600, money:600000, stamina:100, "
+             "dex:{a:1,b:1,c:1,d:1,e:1,f:1,g:1}});")
+    check(ctx.eval("certCareerMet(1)") is True, "위험물기능사 — 응시 경력 제한 없음")
+    ctx.eval("state.day = 6;")
+    check(ctx.eval("certCareerMet(2)") is False, "산업기사 — 기능사 취득 후 0.5년(1일)은 미달")
+    ctx.eval("state.day = 7;")
+    check(ctx.eval("certCareerMet(2)") is True, "산업기사 — 기능사 취득 후 1년(2일) 경과 → 충족")
+    ctx.eval("reset({day:19, certIdx:2, certAcquiredDays:{1:1, 2:10}, level:11, trust:2000, money:900000, stamina:100, "
+             "dex:{a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1}});")
+    check(ctx.eval("certCareerMet(3)") is True, "기능장 — 산업기사 취득 후 4.5년이면 충족(5년 미만·기능사 9년 경로)",
+          ctx.eval("certCareerLabel(3)"))
+    ctx.eval("state.day = 20;")
+    check(ctx.eval("certCareerMet(3)") is True, "기능장 — 산업기사 후 5년(10일) 경과 → 충족")
+    ctx.eval("reset({day:15, certIdx:2, certAcquiredDays:{1:1, 2:15}, level:11, trust:2000, money:900000, stamina:100, "
+             "dex:{a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1}});")
+    check(ctx.eval("certCareerMet(3)") is True and ctx.eval("certCareerYears(2)") == 0,
+          "기능장 — 산업기사 후 경력은 0이지만 기능사 후 7년(14일) 경로로 충족")
+    ctx.eval("reset({day:6, certIdx:3, certAcquiredDays:{1:1, 2:3, 3:6}, level:14, trust:3000, money:900000, stamina:100});")
+    check(ctx.eval("certCareerMet(4)") is True, "기술사 — 기능장 취득자는 경력 제한 없이 바로 응시 가능(취득 당일)")
+    check('경력 제한 없음' in ctx.eval("certCareerLabel(4)"), "기술사 UI 문구에 '경력 제한 없음'", ctx.eval("certCareerLabel(4)"))
+    ctx.eval("state.certIdx = 2; state.certAcquiredDays = {1:1, 2:3};")
+    check(ctx.eval("certCareerMet(4)") is False, "기술사 — 기능장 없이는 충족 아님(대체 경로 오판 방지)")
+
+    print("[20] 실무경력 미달 시 응시 차단 · UI 표시")
+    ctx.eval("reset({day:6, certIdx:1, certAcquiredDays:{1:5}, level:8, trust:600, money:600000, stamina:100, "
+             "dex:{a:1,b:1,c:1,d:1,e:1,f:1,g:1}});")
+    ctx.eval("openCareerModal();")
+    modal = ctx.eval("stage()")
+    check('실무경력' in modal and '경력미달' in modal, "모달에 실무경력 문구·'경력미달' 표시")
+    check('현재 0.5년' in modal, "남은 경력 표기('현재 0.5년')", modal.split('실무경력')[1][:60])
+    b = btn(ctx, 'startCertExam(2')
+    check(bool(b) and b['disabled'] is True, "경력 미달 → 응시 버튼 disabled")
+    m0 = ctx.eval("state.money"); s0 = ctx.eval("state.stamina"); e0 = ctx.eval("state.examToday")
+    ctx.eval("startCertExam(2, 120000);")
+    check(ctx.eval("state.money") == m0 and ctx.eval("state.stamina") == s0 and ctx.eval("state.examToday") == e0,
+          "버튼 우회 직접 호출해도 차단(응시료·체력·응시 횟수 변화 없음)")
+    loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
+    check('응시 자격 미달' in loghtml, "차단 로그 출력")
+    ctx.eval("state.day = 7; openCareerModal();")
+    b2 = btn(ctx, 'startCertExam(2')
+    check(bool(b2) and b2['disabled'] is False, "경력 충족(2일) 후 같은 조건에서 응시 버튼 활성")
+
+    print("[21] 자격 취득일 기록·저장·복구 및 구 저장본 호환")
+    ctx.eval("reset({day:8, certIdx:1, certAcquiredDays:{1:5}, level:8, trust:600, money:600000, stamina:100, "
+             "dex:{a:1,b:1,c:1,d:1,e:1,f:1,g:1}});")
+    ctx.eval("startCertExam(2, 120000); for (var i = 0; i < 6; i++) answerExam(true);")
+    check(ctx.eval("state.certIdx") == 2, "경력 충족 → 산업기사 최종 합격")
+    check(ctx.eval("state.certAcquiredDays[2]") == 8, "합격일(D8)이 취득일로 기록", str(ctx.eval("state.certAcquiredDays[2]")))
+    ctx.eval("state.day = 10; saveGame();")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    check(ctx.eval("restoreSave()") is True, "복구 성공")
+    check(ctx.eval("state.certAcquiredDays[1]") == 5 and ctx.eval("state.certAcquiredDays[2]") == 8,
+          "취득일도 저장·복구", ctx.eval("JSON.stringify(state.certAcquiredDays)"))
+    check(ctx.eval("certCareerYears(2)") == 1, "복구 후 경력 계산(기능장 응시까지 5년 중 1년)", str(ctx.eval("certCareerYears(2)")))
+    # 구 저장본(취득일 기록 없음): 지금 보유한 자격은 오늘 취득, 그 아래 자격은 요건 간격만큼 앞선 날로 채운다
+    ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: {day:40, level:12, certIdx:3, "
+             "trust:3000, money:500000, stamina:100, corpRankIdx:3}}));")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    check(ctx.eval("restoreSave()") is True, "구 저장본 복구 성공")
+    check(ctx.eval("JSON.stringify(state.certAcquiredDays)") == '{\"1\":28,\"2\":30,\"3\":40}',
+          "기능장(D40)·산업기사(D30)·기능사(D28)로 채움", ctx.eval("JSON.stringify(state.certAcquiredDays)"))
+    check(ctx.eval("certCareerMet(4)") is True, "구 저장본 기능장 보유자 → 기술사 응시 경력 충족(경력 제한 없음)")
+    ctx.eval("localStorage.setItem('hazmatMasterSaveV1', JSON.stringify({v:1, state: {day:18, level:9, certIdx:2, "
+             "trust:800, money:500000, stamina:100, corpRankIdx:2}}));")
+    ctx.eval("state = JSON.parse(INIT_STATE);")
+    ctx.eval("restoreSave();")
+    check(ctx.eval("state.certAcquiredDays[1]") == 16 and ctx.eval("state.certAcquiredDays[2]") == 18,
+          "구 저장본 산업기사(D18) → 기능사는 1년 앞선 D16", ctx.eval("JSON.stringify(state.certAcquiredDays)"))
+    check(ctx.eval("certCareerMet(3)") is False, "구 저장본 산업기사 → 기능장 경력은 취득일부터 새로 쌓임")
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1
