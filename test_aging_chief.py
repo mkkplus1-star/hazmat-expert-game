@@ -17,7 +17,7 @@
  9. 자격시험 하루 1회: 응시하면 같은 날 2회차 불가('오늘 응시 완료'·disabled), nextDay() 후 재응시 가능, 구 저장본 호환
 10. 타 사업장 파견 하루 1회: 1회 파견 후 같은 날 버튼 disabled·'오늘 파견 완료' 표시, 함수 직접 호출도 차단
     (체력·수당 재차감 없음), nextDay() 후 재파견 가능, 구 저장본(파견 기록 없음) 호환
-11. 한국소방산업기술원 원장 출마 조건: 화공안전기술사(certIdx 4) · Lv.16 · 신뢰도 14,000+연임 1,500 (경계값 13,999↔14,000), 버튼·함수 가드 동기화
+11. 한국소방산업기술원 원장 지원 조건: 화공안전기술사(certIdx 4) · Lv.16 · 신뢰도 14,000+연임 1,500 (경계값 13,999↔14,000), 버튼·함수 가드 동기화, UI는 공모 지원 → 임원추천위원회 심사 → 소방청장 임명 문구
 12. 상무·CSO 진급 요건: Lv.15 · 도감 24종 · 현장 점검 45회 · 기술사 (경계값 23↔24, 44↔45, Lv.14↔15, 신뢰도 무관)
 13. 순찰 신뢰도 하향(×0.24 + 6)과 대형재해 특보 +17, 행정안전부 장관 요건 Lv.15 유지
 14. 고액 투자 3종: 연수(1,200,000원 · 체력 -15 · 1일 1회 · 기술사·실무 2문항 평가 → 만점 신뢰도 +160·EXP +200, 오답은 페널티 없이 소폭(문항당 +20/+30)), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(2,500,000원 1회 → 신뢰도 +300·위험도 -15%·EXP 없음), 구 저장본 호환
@@ -314,36 +314,55 @@ def main():
     ctx.eval("restoreSave();")
     check(ctx.eval("state.auditsToday") == 1, "파견 기록도 저장·복구(새로고침해도 하루 1회 유지)", str(ctx.eval("state.auditsToday")))
 
-    print("[13] 한국소방산업기술원 원장 출마 조건 = 화공안전기술사 · Lv.16 · 신뢰도 14,000")
+    print("[13] 한국소방산업기술원 원장 지원 조건 = 화공안전기술사 · Lv.16 · 신뢰도 14,000")
     ctx.eval("reset({day:61, certIdx:4, level:16, trust:14000, money:500000, stamina:120});")
     ctx.eval("openCareerModal();")
     b = btn(ctx, 'startAgencyElection(')
-    check(bool(b) and b['disabled'] is False, "기술사 · Lv.16 · 신뢰도 14,000 → 원장 출마 버튼 활성")
+    check(bool(b) and b['disabled'] is False, "기술사 · Lv.16 · 신뢰도 14,000 → 원장 지원 버튼 활성")
     modal = ctx.eval("stage()")
     check('화공안전기술사 · Lv.16' in modal, "조건 문구 '화공안전기술사 · Lv.16' 표기")
     check('Lv.12' not in modal and 'Lv.14' not in modal, "잔재 문구 Lv.12/Lv.14 없음")
+    check('원장 공모 지원' in modal and '지원 ➔' in modal, "모달 = '원장 공모 지원' · '지원 ➔'")
+    check('공모·선출' not in modal and '출마' not in modal, "선거 표현(공모·선출·출마) 없음")
     ctx.eval("state.level = 15; openCareerModal();")
     b2 = btn(ctx, 'startAgencyElection(')
-    check(bool(b2) and b2['disabled'] is True, "Lv.15 → 출마 버튼 disabled")
+    check(bool(b2) and b2['disabled'] is True, "Lv.15 → 지원 버튼 disabled")
     ctx.eval("state.level = 16; state.certIdx = 3; openCareerModal();")
     b3 = btn(ctx, 'startAgencyElection(')
-    check(bool(b3) and b3['disabled'] is True, "기능장(certIdx 3) → 출마 버튼 disabled")
+    check(bool(b3) and b3['disabled'] is True, "기능장(certIdx 3) → 지원 버튼 disabled")
     stam_before = ctx.eval("state.stamina")
     ctx.eval("startAgencyElection();")
     check(ctx.eval("state.stamina") == stam_before and ctx.eval("state.agencyTerms") == 0,
           "버튼 우회 직접 호출도 차단(체력·임기 변화 없음)")
     loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
-    check('원장 출마 자격 미달' in loghtml, "차단 로그 출력")
+    check('원장 지원 자격 미달' in loghtml, "차단 로그 출력")
     ctx.eval("state.certIdx = 4; state.stamina = 120; startAgencyElection();")
-    check('answerAgencyVote' in ctx.eval("stage()"), "기술사 · Lv.16 → 실제 선출 절차 진입")
+    vote_ui = ctx.eval("stage()")
+    check('answerAgencyVote' in vote_ui, "기술사 · Lv.16 → 임추위 심사 절차 진입")
+    check('임원추천위원회 심사' in vote_ui and '임추위 적격 점수' in vote_ui and '추천 기준 55.0점' in vote_ui,
+          "심사 화면 = 임원추천위원회 심사 · 임추위 적격 점수 · 추천 기준 55.0점")
+    check('찬성률' not in vote_ui and '선출' not in vote_ui, "심사 화면에 찬성률·선출 표현 없음")
+    # 통과: 적격 점수 57.3점 → 임원추천위원회 추천 · 소방청장 임명
+    ctx.eval("answerAgencyVote(4.3, ''); answerAgencyVote(4.4, ''); answerAgencyVote(4.6, '');")
+    check(ctx.eval("state.agencyTerms") == 1, "적격 점수 55점 이상 → 원장 임명")
+    loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
+    check('임원추천위원회 추천 통과' in loghtml and '소방청장 임명 확정' in loghtml, "통과 로그 = 임추위 추천 통과 · 소방청장 임명")
+    check('선출 확정' not in loghtml, "옛 '선출 확정' 로그 없음")
+    # 실패: 적격 점수 44.0점 → 임추위 미추천(불합격)
+    ctx.eval("reset({day:61, certIdx:4, level:16, trust:20000, money:500000, stamina:120}); startAgencyElection();")
+    ctx.eval("answerAgencyVote(0, ''); answerAgencyVote(0, ''); answerAgencyVote(0, '');")
+    check(ctx.eval("state.agencyTerms") == 0, "적격 점수 55점 미만 → 임명 없음")
+    loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
+    check('미추천' in loghtml and '추천 기준 55.0점' in loghtml, "실패 로그 = 임추위 심사 미추천(불합격)")
+    check('낙선' not in loghtml, "옛 '낙선' 표현 없음")
     # 신뢰도 중심 요건: 초임 5,500 · 연임마다 +1,000
     ctx.eval("state.stamina = 120; state.trust = 13999; state.agencyTerms = 0; state.agencyLastFailed = false; openCareerModal();")
     ba = btn(ctx, 'startAgencyElection(')
     check(bool(ba) and ba['disabled'] is True and '5,499' not in ctx.eval("stage()") or bool(ba) and ba['disabled'] is True,
-          "신뢰도 13,999 → 원장 출마 disabled(경계값)")
+          "신뢰도 13,999 → 원장 지원 disabled(경계값)")
     ctx.eval("state.trust = 14000; openCareerModal();")
     ba2 = btn(ctx, 'startAgencyElection(')
-    check(bool(ba2) and ba2['disabled'] is False, "신뢰도 14,000 → 원장 출마 버튼 활성")
+    check(bool(ba2) and ba2['disabled'] is False, "신뢰도 14,000 → 원장 지원 버튼 활성")
     _m = ctx.eval("stage()")
     check('14,000' in _m or '14000' in _m, "원장 조건 문구에 신뢰도 14,000 표기")
     ctx.eval("state.agencyTerms = 1; openCareerModal();")

@@ -48,7 +48,7 @@ async def main():
         else:
             errors.append("정답 버튼을 찾지 못했습니다")
 
-        # 자격·출마 화면
+        # 자격·임용 화면
         try:
             await pg.click("#btn-exam", timeout=4000)
             await pg.wait_for_timeout(900)

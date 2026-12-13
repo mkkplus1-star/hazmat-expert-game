@@ -131,7 +131,7 @@
                 <span class="text-[10px] font-bold opacity-80">체력 -35</span>
             </button>
             <button id="btn-exam" onclick="openCareerModal()" class="btn-game bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
-                <span>🎓 자격·출마</span>
+                <span>🎓 자격·임용</span>
                 <span class="text-[10px] opacity-80">시험/승진/공직</span>
             </button>
             <button id="btn-dex" onclick="openHazmatDex()" class="btn-game bg-purple-600 hover:bg-purple-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
@@ -4236,11 +4236,12 @@
 
                     <button onclick="startAgencyElection()" ${!canAgency ? 'disabled' : ''} class="btn-game w-full bg-indigo-950 hover:bg-indigo-900 border ${state.agencyLastFailed ? 'border-rose-500' : 'border-indigo-500'} p-3 rounded-xl text-left flex justify-between items-center">
                         <div>
-                            <div class="text-sm font-black text-indigo-200">🏛️ 한국소방산업기술원 원장 공모·선출 (${nextAgencyTerm}연임 도전)</div>
+                            <div class="text-sm font-black text-indigo-200">🏛️ 한국소방산업기술원 원장 공모 지원 (${nextAgencyTerm}기)</div>
                             <div class="text-[11px] ${state.agencyLastFailed ? 'text-rose-300' : 'text-indigo-300'}">조건: 화공안전기술사 · Lv.16 · 신뢰도 ${requiredAgencyTrust.toLocaleString()} ${state.agencyLastFailed ? '(⚠️ 직전 임기 실패 패널티 적용 중)' : ''} | 체력 -50</div>
                         </div>
-                        <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canAgency ? '출마 ➔' : '조건미달'}</span>
+                        <span class="text-xs font-black text-amber-300 shrink-0 ml-2">${canAgency ? '지원 ➔' : '조건미달'}</span>
                     </button>
+                    <div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left">🏛️ 원장은 투표가 아니라 <b>공모 지원 → 임원추천위원회 심사·추천 → 소방청장 임명</b> 순서로 선임됩니다. 임기를 마칠 때마다 나이 +2년.</div>
 
                     ${state.certIdx >= 1 ? `<div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left">📜 현재 자격: <b class="text-amber-200">${CERT_LEVELS[state.certIdx].name}</b> · ${certAcquiredDay(state.certIdx) === null ? '경력 기산일 미기록' : `D${certAcquiredDay(state.certIdx)} 취득 · 실무경력 ${yearsText(certCareerYears(state.certIdx))}`} <span class="text-slate-500">(게임 2일 = 실무 1년)</span></div>` : ''}
                 </div>
@@ -4895,12 +4896,12 @@
         }
 
         // ==========================================
-        // 6-B. 한국소방산업기술원 원장 공모·선출 + 임기 수행
+        // 6-B. 한국소방산업기술원 원장 — 공모 지원 → 임원추천위원회 심사·추천 → 소방청장 임명 + 임기 수행
         // ==========================================
         function startAgencyElection() {
             if (state.stamina < 50) return;
             if (state.certIdx < 4 || state.level < 16) { // [버튼 우회 방지] 원장은 화공안전기술사 · Lv.16 이상
-                addLog(`🏛️ <b>[원장 출마 자격 미달]</b> 한국소방산업기술원 원장은 화공안전기술사 이상 · Lv.16 이상만 출마할 수 있습니다.`, "text-slate-400");
+                addLog(`🏛️ <b>[원장 지원 자격 미달]</b> 한국소방산업기술원 원장 공모는 화공안전기술사 이상 · Lv.16 이상만 지원할 수 있습니다.`, "text-slate-400");
                 renderIdleScreen();
                 return;
             }
@@ -4916,10 +4917,10 @@
 
             const stages = [
                 {
-                    phase: `1단계: 서류·윤리 검증 (${nextTerm}연임 도전)`,
+                    phase: `1단계: 임원추천위원회 서류·윤리 검증 (${nextTerm}기)`,
                     q: hadFailPenalty
-                        ? `[윤리 재검증] 지난 ${state.agencyTerms}기 원장 임기에서 감사 평가 미달로 물의를 빚었습니다! 인사추천위원회에서 직무 적격성을 집중 추궁합니다.`
-                        : `[후보자 검증] 인사추천위원회에서 '석유화학 대기업과의 유착 가능성 차단 및 독립적 안전감리 방안'을 검증합니다.`,
+                        ? `[윤리 재검증] 지난 ${state.agencyTerms}기 원장 임기에서 감사 평가 미달로 물의를 빚었습니다! 임원추천위원회가 직무 적격성을 집중 추궁합니다.`
+                        : `[후보자 검증] 임원추천위원회가 '석유화학 대기업과의 유착 가능성 차단 및 독립적 안전감리 방안'을 검증합니다.`,
                     opts: shuffleArray([
                         { text: "퇴직 후 5년간 관련 사기업 취업 제한 서약서와 전 사업장 불시점검 공개 시스템을 공약으로 제출한다", delta: +4.3 },
                         { text: "추천위원들에게 대형 정유사 임원들의 추천서와 고액 자문료 배분 계획을 은밀히 전달한다", delta: -15.0, dq: "청탁금지법 위반 및 이해충돌 결격사유로 후보 자격이 박탈되었습니다!" },
@@ -4931,17 +4932,17 @@
                     q: "[전국 안전관리자 공청회] 중소 제조소 사업주들은 '설비 기준 완화와 과태료 유예'를, 현장 노동자들은 '위험작업 즉각 중지권 보장'을 요구합니다.",
                     opts: shuffleArray([
                         { text: "생명 직결 안전기준은 타협 없이 엄격 적용하되, 영세 사업장 노후 방폭·소화설비 교체 국고보조금을 신설한다", delta: +4.4 },
-                        { text: "사업주 표심을 얻기 위해 소화설비·방유제 정기점검 주기를 3년으로 완화하겠다고 약속한다", delta: -4.8 },
+                        { text: "사업주들의 요구를 받아들여 소화설비·방유제 정기점검 주기를 3년으로 완화하겠다고 약속한다", delta: -4.8 },
                         { text: "공청회 질문에 답변하지 않고 반대 측 노조 대표의 발언 마이크를 강제로 차단한다", delta: -4.5 }
                     ])
                 },
                 {
-                    phase: `3단계: 최종 찬반 투표 & 학계·소방청 합동 청문회`,
+                    phase: `3단계: 최종 적격 심사 & 학계·소방청 합동 청문회`,
                     q: "[최종 청문회] '신종 배터리(리튬이온) 화재 및 수소충전소 고압가스 복합위험물 안전기준을 어떻게 선진화할 것인가?'라는 마지막 질의입니다.",
                     opts: shuffleArray([
                         { text: "금수성·열폭주 특성을 반영한 리튬배터리 전용 소화약제 인증 기준과 수소충전소 정량적 위험성평가(QRA) 의무화를 제시한다", delta: +4.6 },
                         { text: "기존 제4류 휘발유 기준을 그대로 준용하면 충분하다며 신종 에너지 위험물 기준 제정을 유보한다", delta: -4.0 },
-                        { text: "상대 후보의 과거 논문 표절 의혹을 검증 없이 폭로했다가 허위사실로 밝혀져 신뢰를 잃는다", delta: -12.0, dq: "허위사실 공표로 후보 추천이 철회되었습니다!" }
+                        { text: "상대 후보의 과거 논문 표절 의혹을 검증 없이 폭로했다가 허위사실로 밝혀져 신뢰를 잃는다", delta: -12.0, dq: "허위 사실이 드러나 후보 추천이 철회되었습니다!" }
                     ])
                 }
             ];
@@ -4950,9 +4951,15 @@
                 const cur = stages[step];
                 document.getElementById('game-stage').innerHTML = `
                     <div class="w-full max-w-md space-y-3 text-center">
-                        <div class="flex justify-between items-center bg-indigo-950/90 border border-indigo-500/50 px-3 py-1.5 rounded-full text-xs">
-                            <span class="font-black text-indigo-200">🏛️ 한국소방산업기술원 원장 선출 (${nextTerm}연임 도전)</span>
-                            <span class="font-black ${approvalVote >= winThreshold ? 'text-emerald-300' : 'text-amber-300'}">찬성률: ${approvalVote.toFixed(1)}% (선출선 55.0%)</span>
+                        <div class="space-y-1 bg-indigo-950/90 border border-indigo-500/50 px-3 py-1.5 rounded-xl text-xs">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-black text-indigo-200 text-left">🏛️ 한국소방산업기술원 원장 임원추천위원회 심사</span>
+                                <span class="font-black text-indigo-300 shrink-0">${nextTerm}기</span>
+                            </div>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-indigo-300 shrink-0">임추위 적격 점수</span>
+                                <span class="font-black text-right ${approvalVote >= winThreshold ? 'text-emerald-300' : 'text-amber-300'}">${approvalVote.toFixed(1)}점 <span class="text-indigo-300 font-bold">/ 추천 기준 55.0점</span></span>
+                            </div>
                         </div>
                         <div class="text-xs font-black text-sky-300">${cur.phase}</div>
                         <p class="text-xs sm:text-sm font-bold text-white bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left">${cur.q}</p>
@@ -4979,13 +4986,13 @@
                     state.agencyTerms++;
                     state.agencyLastFailed = false;
                     updateHUD();
-                    addLog(`🎊 <b>[한국소방산업기술원 원장 선출 확정!]</b> 찬성률 <b>${approvalVote.toFixed(1)}%</b>로 <b>${state.agencyTerms}기 원장</b>에 취임합니다!`, "text-emerald-300 font-bold");
+                    addLog(`🎊 <b>[임원추천위원회 추천 통과 · 소방청장 임명 확정!]</b> 임추위 적격 점수 <b>${approvalVote.toFixed(1)}점</b>으로 <b>${state.agencyTerms}기 한국소방산업기술원 원장</b>에 임명·취임합니다!`, "text-emerald-300 font-bold");
                     startAgencyTerm(state.agencyTerms, approvalVote);
                 } else {
                     state.ageOffset += 1;
                     state.trust = Math.max(0, state.trust - 120);
-                    addLog(`🗳️ <b>[원장 선출 낙선!]</b> 찬성률 ${approvalVote.toFixed(1)}% (기준 55.0% 미달)로 선출에 실패했습니다. (신뢰도 -120)`, "text-rose-400 font-bold");
-                    renderIdleScreen(`<div class="bg-slate-900 border border-rose-500/50 p-4 rounded-xl text-left text-xs text-slate-300">찬성률 ${approvalVote.toFixed(1)}%로 선출 기준(55.0%)에 미달했습니다.</div>`);
+                    addLog(`📋 <b>[원장 임추위 심사 미추천(불합격)]</b> 적격 점수 ${approvalVote.toFixed(1)}점 (추천 기준 55.0점 미달)로 임원추천위원회 추천을 받지 못해 소방청장 임명이 이뤄지지 않았습니다. (신뢰도 -120)`, "text-rose-400 font-bold");
+                    renderIdleScreen(`<div class="bg-slate-900 border border-rose-500/50 p-4 rounded-xl text-left text-xs text-slate-300">임추위 적격 점수 ${approvalVote.toFixed(1)}점으로 추천 기준(55.0점)에 미달해 소방청장 임명이 이뤄지지 않았습니다.</div>`);
                 }
             };
 
@@ -5057,17 +5064,17 @@
                         addLog(`🏛️ <b>[${termNum}기 한국소방산업기술원 원장 임기 완벽 완주!]</b> 정산금 +${moneyGain.toLocaleString()}원, 신뢰도 +${trustGain}, 위험도 -20%, EXP +${exp}`, "text-amber-300 font-bold");
                         renderIdleScreen(`
                             <div class="bg-amber-950/80 border border-amber-500/60 p-4 rounded-xl text-left text-xs space-y-1.5">
-                                <div class="font-black text-amber-300 text-sm">🏛️ ${termNum}기 한국소방산업기술원 원장 임기 만점 완주! (${electedVote.toFixed(1)}%)</div>
+                                <div class="font-black text-amber-300 text-sm">🏛️ ${termNum}기 한국소방산업기술원 원장 임기 만점 완주! (임추위 적격 점수 ${electedVote.toFixed(1)}점)</div>
                                 <div class="text-white">임기 정산금: +${moneyGain.toLocaleString()}원 / 신뢰도 +${trustGain} / EXP +${exp}</div>
                             </div>
                         `);
                     } else {
                         state.agencyLastFailed = true;
                         state.trust = Math.max(0, state.trust - 220);
-                        addLog(`📉 <b>[${termNum}기 원장 감사 평가 미달 (${score}/3)]</b> 신뢰도 -220 및 다음 선출·수석 검증 시 패널티가 부과됩니다!`, "text-rose-400 font-bold");
+                        addLog(`📉 <b>[${termNum}기 원장 감사 평가 미달 (${score}/3)]</b> 신뢰도 -220 및 다음 원장 공모·행정안전부 장관 지명 검증 시 패널티가 부과됩니다!`, "text-rose-400 font-bold");
                         renderIdleScreen(`
                             <div class="bg-rose-950/80 border border-rose-500/60 p-4 rounded-xl text-left text-xs text-rose-100">
-                                📉 ${termNum}기 원장 임기 평가 미달 (${score}/3 통과). 다음 도전 시 신뢰도 요구치 가산 및 초기 지지율 하락 패널티가 적용됩니다.
+                                📉 ${termNum}기 원장 임기 평가 미달 (${score}/3 통과). 다음 도전 시 신뢰도 요구치 가산 및 초기 적격 점수 하락 패널티가 적용됩니다.
                             </div>
                         `);
                     }
