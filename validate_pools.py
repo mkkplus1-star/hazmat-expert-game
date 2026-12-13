@@ -286,10 +286,10 @@ check('state.auditsToday = 0;' in src, '파견 횟수 nextDay() 초기화 유지
 check('state.certIdx >= 4 && state.level >= 16' in src, '원장 출마 조건(화공안전기술사 · Lv.16) 유지')
 check('const AGING_PER_YEAR = 3;' in src, '노화 상수(연 -3) 유지')
 check('16500 + (state.agencyLastFailed ? 1000 : 0)' in src, '행정안전부 장관 요건 신뢰도 16,500 유지(실패 중 17,500)')
-check('reqCert: 4, reqLv: 15, reqInsp: 60, reqDex: 25, reqTrust: 9000' in src, '상무·CSO 진급 요건 Lv.15 · 점검 60 · 도감 25종 · 신뢰도 9,000 유지')
-check('reqLv: 6, reqInsp: 8, reqDex: 6' in src and 'reqLv: 9, reqInsp: 14, reqDex: 10' in src
+check('reqCert: 4, reqLv: 15, reqInsp: 100, reqDex: 28, reqTrust: 10000' in src, '상무·CSO 진급 요건 Lv.15 · 점검 100 · 도감 28종 · 신뢰도 10,000 유지')
+check('reqLv: 6, reqInsp: 8, reqDex: 6' in src and 'reqLv: 8, reqInsp: 14, reqDex: 10' in src
       and 'reqLv: 11, reqInsp: 20, reqDex: 14' in src and 'reqLv: 13, reqInsp: 28, reqDex: 18' in src,
-      '사내 직급 레벨 문턱(대리 6 · 과장 9 · 차장 11 · 부장 13) 유지')
+      '사내 직급 레벨 문턱(대리 6 · 과장 8 · 차장 11 · 부장 13) 유지')
 check('return 14800 + state.agencyTerms * 1500' in src, '원장 신뢰도 요건(14,800 + 연임 1,500) 유지')
 check('agencyRequiredTrust()' in src and src.count('agencyRequiredTrust()') >= 3, '원장 신뢰도 요건은 agencyRequiredTrust() 한 곳에서 쓰임(모달·가드 동기화)')
 check('function corpRankMet(idx)' in src and 'corpRankMet(nextCorpIdx)' in src and 'corpRankMet(targetRankIdx)' in src, '사내 진급 판정은 corpRankMet() 한 곳(모달·가드 동기화)')

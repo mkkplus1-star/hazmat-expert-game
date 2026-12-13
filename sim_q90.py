@@ -277,9 +277,12 @@ function markProgress(){
   if (state.agencyTerms > 0 && !S.agencyDay) S.agencyDay = state.day;
   if (state.certIdx >= 4 && !S.cert4Day) S.cert4Day = state.day;
   if (state.level >= 15 && !S.lv15Day) S.lv15Day = state.day;
+  if (state.inspectionsDone >= 100 && !S.insp100Day) S.insp100Day = state.day;
   if (state.trust >= 14000 && !S.trust14kDay) S.trust14kDay = state.day;
   var n = Object.keys(state.dex).length;
   if (n >= 25 && !S.dex25Day) S.dex25Day = state.day;
+  if (n >= 28 && !S.dex28Day) S.dex28Day = state.day;
+  if (state.trust >= 10000 && !S.trust10kDay) S.trust10kDay = state.day;
 }
 
 function runOnce(seed){
@@ -292,7 +295,7 @@ function runOnce(seed){
         training: 0, investDon: 0, investSys: 0,
         days: 0, finalVal: 0, minMaxStamina: 0, maxMaxStamina: 0, agingLost: 0,
         maxAt40: 0, maxAt65: 0, chiefOffers: 0, offers: {}, offerAt: {}, trace: [],
-        csoDay: 0, csoInsp: 0, csoDex: 0, csoTrust: 0, rankDay: {}, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex25Day: 0, chiefDay: 0 };
+        csoDay: 0, csoInsp: 0, csoDex: 0, csoTrust: 0, rankDay: {}, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex25Day: 0, dex28Day: 0, trust10kDay: 0, insp100Day: 0, chiefDay: 0 };
   window.onload();
   openGearModal(); openHazmatDex();     // buyGear / claimDexMilestone 핸들러 등록
   renderIdleScreen();
@@ -330,7 +333,7 @@ function runOnce(seed){
     chiefOffers: S.chiefOffers, offers: S.offers, offerAt: S.offerAt,
     training: S.training, investDon: S.investDon, investSys: S.investSys, trace: S.trace,
     csoDay: S.csoDay, csoInsp: S.csoInsp, csoDex: S.csoDex, csoTrust: S.csoTrust, rankDay: S.rankDay, agencyDay: S.agencyDay, cert4Day: S.cert4Day, lv15Day: S.lv15Day,
-    trust14kDay: S.trust14kDay, dex25Day: S.dex25Day, chiefDay: S.chiefDay,
+    trust14kDay: S.trust14kDay, dex25Day: S.dex25Day, dex28Day: S.dex28Day, trust10kDay: S.trust10kDay, insp100Day: S.insp100Day, chiefDay: S.chiefDay,
     answers: S.answers, days: S.days, finalVal: S.finalVal,
     firstMax: firstMax
   };
@@ -392,13 +395,13 @@ def summarize(rows, label):
     def rate(key):
         k = sum(1 for r in rows if r.get(key))
         return '%3d / %d (%5.1f%%)' % (k, n, 100.0 * k / n)
-    print("난이도 서열: 장관(행안부) 달성 %s · 원장 진입 %s · 상무·CSO 달성 %s (기술사 %s · Lv.15 %s · 도감25 %s)" % (
-        rate('chiefDay'), rate('agencyDay'), rate('csoDay'), rate('cert4Day'), rate('lv15Day'), rate('dex25Day')))
+    print("난이도 서열: 장관(행안부) 달성 %s · 원장 진입 %s · 상무·CSO 달성 %s (기술사 %s · Lv.15 %s · 점검100 %s · 도감28 %s · 신뢰도10k %s)" % (
+        rate('chiefDay'), rate('agencyDay'), rate('csoDay'), rate('cert4Day'), rate('lv15Day'), rate('insp100Day'), rate('dex28Day'), rate('trust10kDay')))
     def days_avg(key):
         v = [r[key] for r in rows if r.get(key)]
         return '%4.1f일' % statistics.fmean(v) if v else '  -  '
-    print("평균 도달일 — CSO %s · 원장 %s · 행정안전부 장관 %s (Lv.15 %s · 도감25 %s)" % (
-        days_avg('csoDay'), days_avg('agencyDay'), days_avg('chiefDay'), days_avg('lv15Day'), days_avg('dex25Day')))
+    print("평균 도달일 — CSO %s · 원장 %s · 행정안전부 장관 %s (Lv.15 %s · 점검100 %s · 도감28 %s · 신뢰도10k %s)" % (
+        days_avg('csoDay'), days_avg('agencyDay'), days_avg('chiefDay'), days_avg('lv15Day'), days_avg('insp100Day'), days_avg('dex28Day'), days_avg('trust10kDay')))
     if any(r.get('rankDay') for r in rows):
         titles = ['인턴', '사원', '대리', '과장', '차장', '부장', 'CSO']
         def rd(i):
