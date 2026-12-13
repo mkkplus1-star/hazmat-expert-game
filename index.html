@@ -268,14 +268,14 @@
             };
             return met(req) || !!(req.alt && met(req.alt));
         }
-        // UI 문구 — 예: '산업기사 취득 후 실무경력 5년 (현재 3년) 또는 기능사 취득 후 실무경력 7년 (현재 9년)'
+        // UI 문구 — 예: '산업기사 후 5년 (현재 3년) 또는 기능사 후 7년 (현재 9년)'
         function certCareerLabel(certIdx) {
             const req = CERT_CAREER[certIdx];
             if (!req) return certIdx === 1 ? '응시 경력 제한 없음' : '';
             const part = (r) => {
                 const y = certCareerYears(r.from);
                 const now = y === null ? '미취득' : '현재 ' + yearsText(y);
-                return `${CERT_LEVELS[r.from].name} 취득 후 실무경력 ${yearsText(r.years)} (${now})`;
+                return `${CERT_LEVELS[r.from].name.replace('위험물', '')} 후 ${yearsText(r.years)} (${now})`;
             };
             if (req.years === 0) return `${CERT_LEVELS[req.from].name} 취득자 — 경력 제한 없음`;
             return req.alt ? `${part(req)} 또는 ${part(req.alt)}` : part(req);
