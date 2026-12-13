@@ -314,7 +314,8 @@ function runOnce(seed){
     if (!endDay()) break;
     var ageNow = getCurrentAge();
     if (TRACE) S.trace.push({ day: state.day, trust: state.trust, level: state.level,
-                              cert: state.certIdx, corp: state.corpRankIdx, age: ageNow });
+                              cert: state.certIdx, corp: state.corpRankIdx, age: ageNow,
+                              insp: state.inspectionsDone, dex: Object.keys(state.dex).length });
     if (ageNow >= 40 && !S.maxAt40) S.maxAt40 = state.maxStamina;
     if (state.gameEnded) break;
     if (state.maxStamina < S.minMaxStamina) S.minMaxStamina = state.maxStamina;
