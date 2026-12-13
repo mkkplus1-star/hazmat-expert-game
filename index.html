@@ -271,7 +271,7 @@
         // UI 문구 — 예: '산업기사 취득 후 실무경력 5년 (현재 3년) 또는 기능사 취득 후 실무경력 7년 (현재 9년)'
         function certCareerLabel(certIdx) {
             const req = CERT_CAREER[certIdx];
-            if (!req) return '';
+            if (!req) return certIdx === 1 ? '응시 경력 제한 없음' : '';
             const part = (r) => {
                 const y = certCareerYears(r.from);
                 const now = y === null ? '미취득' : '현재 ' + yearsText(y);
