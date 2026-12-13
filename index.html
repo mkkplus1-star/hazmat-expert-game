@@ -251,14 +251,14 @@
 
         const CORP_RANKS = [
             // [밸런스] 사내 진급은 자격증 · 레벨 · 현장 점검 횟수 · 도감 수집 수로 판정한다 (reqTrust가 있는 등급만 신뢰도도 본다)
-            //   상무·CSO는 '레벨 + 도감 + 점검 + 가벼운 신뢰도(7,000)' 중심 — 원장(신뢰도 14,800+)·행정안전부 장관(16,500)보다 먼저 도달하는 관문
+            //   상무·CSO는 '레벨 + 도감 + 점검 + 가벼운 신뢰도(9,000)' 중심 — 원장(신뢰도 14,800+)·행정안전부 장관(16,500)보다 먼저 도달하는 관문
             { id: 0, title: '인턴 · 수습사원', bonusWage: 0, reqCert: 0, reqLv: 1, reqInsp: 0, reqDex: 0 },
             { id: 1, title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 1, reqLv: 2, reqInsp: 3, reqDex: 3 },
-            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 4, reqInsp: 8, reqDex: 6 },
-            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 7, reqInsp: 14, reqDex: 10 },
-            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 9, reqInsp: 20, reqDex: 14 },
-            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 12, reqInsp: 28, reqDex: 18 },
-            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 15, reqInsp: 45, reqDex: 24, reqTrust: 7000 } // [밸런스] 2026-12-13: 도감(reqDex) 조건 신설 — 40종 중 24종 · 신뢰도(reqTrust) 7,000 신설(원장 14,800 아래)
+            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 6, reqInsp: 8, reqDex: 6 },
+            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 9, reqInsp: 14, reqDex: 10 },
+            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 11, reqInsp: 20, reqDex: 14 },
+            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 13, reqInsp: 28, reqDex: 18 },
+            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 15, reqInsp: 60, reqDex: 25, reqTrust: 9000 } // [밸런스] 2026-12-13: 도감(reqDex) — 40종 중 25종 · 점검 60회 · 신뢰도(reqTrust) 9,000 (원장 14,800 아래) / 대리 6·과장 9·차장 11·부장 13으로 레벨 문턱 상향(인턴 1·사원 2·CSO 15 유지)
         ];
         // 사내 진급 판정 — 자격 · 레벨 · 점검 · 도감 (+ reqTrust가 있는 등급은 신뢰도)
         function corpRankMet(idx) {
@@ -4191,7 +4191,7 @@
             const auditLabel = auditDoneToday ? '오늘 파견 완료' : (state.certIdx < 1 ? '자격필요' : (state.stamina < 35 ? '체력부족' : '파견 ➔'));
 
             const nextAgencyTerm = state.agencyTerms + 1;
-            const requiredAgencyTrust = agencyRequiredTrust(); // [밸런스] 2026-12-13: 초임 14,000 → 14,800 · 연임 +1,500 유지 — CSO(신뢰도 7,000)보다 위, 행정안전부 장관(16,500) 바로 아래
+            const requiredAgencyTrust = agencyRequiredTrust(); // [밸런스] 2026-12-13: 초임 14,000 → 14,800 · 연임 +1,500 유지 — CSO(신뢰도 9,000)보다 위, 행정안전부 장관(16,500) 바로 아래
             const canAgency = state.certIdx >= 4 && state.level >= 16 && state.trust >= requiredAgencyTrust && state.stamina >= 50; // [밸런스] 2026-12-13: 기능장(certIdx 3)·Lv.12 → 화공안전기술사(certIdx 4)·Lv.14 (원장은 기술사급)
 
             document.getElementById('game-stage').innerHTML = `
@@ -4201,7 +4201,7 @@
                         <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
                     </div>
                     <div class="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left leading-relaxed">
-                        📌 국가기술자격은 <b class="text-amber-200">이전 자격 + 큐넷 실무경력</b>(게임 2일 = 실무 1년)만 보고 응시할 수 있고, 사내 진급은 <b class="text-sky-200">자격 · 레벨 · 현장 점검 횟수 · 물질도감 수집 수</b>(상무·CSO는 신뢰도 7,000까지)로 판정합니다.
+                        📌 국가기술자격은 <b class="text-amber-200">이전 자격 + 큐넷 실무경력</b>(게임 2일 = 실무 1년)만 보고 응시할 수 있고, 사내 진급은 <b class="text-sky-200">자격 · 레벨 · 현장 점검 횟수 · 물질도감 수집 수</b>(상무·CSO는 신뢰도 9,000까지)로 판정합니다.
                     </div>
 
                     ${nextCorp ? `

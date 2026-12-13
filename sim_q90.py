@@ -272,13 +272,14 @@ function endDay(){
 
 // CSO·원장·행정안전부 장관 도달 시점을 기록 (난이도 서열 검증용)
 function markProgress(){
-  if (state.corpRankIdx >= 6 && !S.csoDay) S.csoDay = state.day;
+  if (state.corpRankIdx >= 6 && !S.csoDay) { S.csoDay = state.day; S.csoInsp = state.inspectionsDone; S.csoDex = Object.keys(state.dex).length; S.csoTrust = state.trust; }
+  for (var ri = 0; ri <= state.corpRankIdx; ri++) { if (!S.rankDay[ri]) S.rankDay[ri] = state.day; }
   if (state.agencyTerms > 0 && !S.agencyDay) S.agencyDay = state.day;
   if (state.certIdx >= 4 && !S.cert4Day) S.cert4Day = state.day;
   if (state.level >= 15 && !S.lv15Day) S.lv15Day = state.day;
   if (state.trust >= 14000 && !S.trust14kDay) S.trust14kDay = state.day;
   var n = Object.keys(state.dex).length;
-  if (n >= 24 && !S.dex24Day) S.dex24Day = state.day;
+  if (n >= 25 && !S.dex25Day) S.dex25Day = state.day;
 }
 
 function runOnce(seed){
@@ -291,7 +292,7 @@ function runOnce(seed){
         training: 0, investDon: 0, investSys: 0,
         days: 0, finalVal: 0, minMaxStamina: 0, maxMaxStamina: 0, agingLost: 0,
         maxAt40: 0, maxAt65: 0, chiefOffers: 0, offers: {}, offerAt: {}, trace: [],
-        csoDay: 0, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex24Day: 0, chiefDay: 0 };
+        csoDay: 0, csoInsp: 0, csoDex: 0, csoTrust: 0, rankDay: {}, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex25Day: 0, chiefDay: 0 };
   window.onload();
   openGearModal(); openHazmatDex();     // buyGear / claimDexMilestone 핸들러 등록
   renderIdleScreen();
@@ -328,8 +329,8 @@ function runOnce(seed){
     agencyTries: S.agencyTries, chiefTries: S.chiefTries, wrongPicks: S.wrongPicks,
     chiefOffers: S.chiefOffers, offers: S.offers, offerAt: S.offerAt,
     training: S.training, investDon: S.investDon, investSys: S.investSys, trace: S.trace,
-    csoDay: S.csoDay, agencyDay: S.agencyDay, cert4Day: S.cert4Day, lv15Day: S.lv15Day,
-    trust14kDay: S.trust14kDay, dex24Day: S.dex24Day, chiefDay: S.chiefDay,
+    csoDay: S.csoDay, csoInsp: S.csoInsp, csoDex: S.csoDex, csoTrust: S.csoTrust, rankDay: S.rankDay, agencyDay: S.agencyDay, cert4Day: S.cert4Day, lv15Day: S.lv15Day,
+    trust14kDay: S.trust14kDay, dex25Day: S.dex25Day, chiefDay: S.chiefDay,
     answers: S.answers, days: S.days, finalVal: S.finalVal,
     firstMax: firstMax
   };
@@ -391,13 +392,27 @@ def summarize(rows, label):
     def rate(key):
         k = sum(1 for r in rows if r.get(key))
         return '%3d / %d (%5.1f%%)' % (k, n, 100.0 * k / n)
-    print("난이도 서열: 장관(행안부) 달성 %s · 원장 진입 %s · 상무·CSO 달성 %s (기술사 %s · Lv.15 %s · 도감24 %s)" % (
-        rate('chiefDay'), rate('agencyDay'), rate('csoDay'), rate('cert4Day'), rate('lv15Day'), rate('dex24Day')))
+    print("난이도 서열: 장관(행안부) 달성 %s · 원장 진입 %s · 상무·CSO 달성 %s (기술사 %s · Lv.15 %s · 도감25 %s)" % (
+        rate('chiefDay'), rate('agencyDay'), rate('csoDay'), rate('cert4Day'), rate('lv15Day'), rate('dex25Day')))
     def days_avg(key):
         v = [r[key] for r in rows if r.get(key)]
         return '%4.1f일' % statistics.fmean(v) if v else '  -  '
-    print("평균 도달일 — CSO %s · 원장 %s · 행정안전부 장관 %s (Lv.15 %s · 도감24 %s)" % (
-        days_avg('csoDay'), days_avg('agencyDay'), days_avg('chiefDay'), days_avg('lv15Day'), days_avg('dex24Day')))
+    print("평균 도달일 — CSO %s · 원장 %s · 행정안전부 장관 %s (Lv.15 %s · 도감25 %s)" % (
+        days_avg('csoDay'), days_avg('agencyDay'), days_avg('chiefDay'), days_avg('lv15Day'), days_avg('dex25Day')))
+    if any(r.get('rankDay') for r in rows):
+        titles = ['인턴', '사원', '대리', '과장', '차장', '부장', 'CSO']
+        def rd(i):
+            v = [r['rankDay'][str(i)] for r in rows if r.get('rankDay', {}).get(str(i))]
+            return v
+        print("사내 직급별 도달일(평균): " + " · ".join(
+            "%s %s" % (titles[i], ('D%.1f' % statistics.fmean(rd(i))) if rd(i) else '-') for i in range(7)))
+        print("사내 직급별 체류기간(평균): " + " · ".join(
+            "%s %s" % (titles[i], ('%.1f일' % statistics.fmean([r['rankDay'][str(i + 1)] - r['rankDay'][str(i)]
+                for r in rows if r.get('rankDay', {}).get(str(i)) and r.get('rankDay', {}).get(str(i + 1))]))
+                if any(r.get('rankDay', {}).get(str(i)) and r.get('rankDay', {}).get(str(i + 1)) for r in rows) else '-')
+            for i in range(6)) + " · CSO(은퇴까지) %s" % (
+                ('%.1f일' % statistics.fmean([r['day'] - r['rankDay']['6'] for r in rows if r.get('rankDay', {}).get('6')]))
+                if any(r.get('rankDay', {}).get('6') for r in rows) else '-'))
     reached = sum(1 for r in rows if r['chiefOffers'] > 0)
     print("행정안전부 장관 지명 도달: %d / %d 런 (%.1f%%) — 그중 엔딩까지 %d런" %
           (reached, n, 100.0 * reached / n,

@@ -11,14 +11,14 @@
     대기실에 '임명 제안'이 도착하는 순간에만 등장한다(직접 도전 버튼 없음)
  4. 체력 70 미만이면 제안 대신 대기 안내, 체력 회복 후 제안 도착
  5. 보류하면 다음 날 다시 제안, 수락하면 인사청문회 4단계 → 엔딩
- 6. 사내 진급에 신뢰도 조건 없음(자격·레벨·점검 횟수·도감만 · 상무·CSO만 신뢰도 7,000), 승진심사는 3/3 만점 통과
+ 6. 사내 진급에 신뢰도 조건 없음(자격·레벨·점검 횟수·도감만 · 상무·CSO만 신뢰도 9,000), 승진심사는 3/3 만점 통과
  7. 자격시험 응시 요건은 실무경력만 — 레벨·신뢰도·도감 조건 없음(레벨 1·신뢰도 0·도감 0에서도 응시 가능)
  8. 행정안전부 장관 임명 요건 신뢰도 16,500 (16,499 불가 · 임기 실패 패널티 포함 시 17,500 · 모달 표시도 일치)
  9. 자격시험 하루 1회: 응시하면 같은 날 2회차 불가('오늘 응시 완료'·disabled), nextDay() 후 재응시 가능, 구 저장본 호환
 10. 타 사업장 파견 하루 1회: 1회 파견 후 같은 날 버튼 disabled·'오늘 파견 완료' 표시, 함수 직접 호출도 차단
     (체력·수당 재차감 없음), nextDay() 후 재파견 가능, 구 저장본(파견 기록 없음) 호환
 11. 한국소방산업기술원 원장 지원 조건: 화공안전기술사(certIdx 4) · Lv.16 · 신뢰도 14,800+연임 1,500 (경계값 14,799↔14,800), 버튼·함수 가드 동기화, UI는 공모 지원 → 임원추천위원회 심사 → 소방청장 임명 문구
-12. 상무·CSO 진급 요건: Lv.15 · 도감 24종 · 현장 점검 45회 · 기술사 · 신뢰도 7,000 (경계값 23↔24, 44↔45, Lv.14↔15, 6,999↔7,000)
+12. 상무·CSO 진급 요건: Lv.15 · 도감 25종 · 현장 점검 60회 · 기술사 · 신뢰도 9,000 (경계값 24↔25, 59↔60, Lv.14↔15, 8,999↔9,000) · 사내 직급 레벨 문턱 인턴1·사원2·대리6·과장9·차장11·부장13·CSO15(대리 5↔6 경계)
 13. 순찰 신뢰도 하향(×0.24 + 6)과 대형재해 특보 +17, 행정안전부 장관 요건 Lv.15 유지
 14. 고액 투자 3종: 연수(1,200,000원 · 체력 -15 · 1일 1회 · 기술사·실무 2문항 평가 → 만점 신뢰도 +160·EXP +200, 오답은 페널티 없이 소폭(문항당 +20/+30)), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(2,500,000원 1회 → 신뢰도 +300·위험도 -15%·EXP 없음), 구 저장본 호환
 15. 소액 안전기금 기부(장비·투자 모달, 250,000원 · 체력 -5 · 하루 1회 → 신뢰도 +30·EXP 없음)
@@ -378,47 +378,57 @@ def main():
     check('원장 지원 자격 미달' in loghtml, "신뢰도 미달 차단 로그 출력")
     ctx.eval("state.agencyTerms = 0; delete window._t;")
 
-    print("[14] 상무·CSO 진급 요건 = 레벨 15 · 도감 24 · 점검 45 · 기술사 · 신뢰도 7,000")
+    print("[14] 상무·CSO 진급 요건 = 레벨 15 · 도감 25 · 점검 60 · 기술사 · 신뢰도 9,000")
     rank = json.loads(ctx.eval("JSON.stringify(CORP_RANKS[6])"))
-    check(rank['reqLv'] == 15 and rank['reqInsp'] == 45 and rank['reqCert'] == 4 and rank['reqDex'] == 24 and rank['reqTrust'] == 7000,
-          "상무·CSO 요건 Lv.15 · 점검 45 · 도감 24 · 기술사 · 신뢰도 7,000",
+    check(rank['reqLv'] == 15 and rank['reqInsp'] == 60 and rank['reqCert'] == 4 and rank['reqDex'] == 25 and rank['reqTrust'] == 9000,
+          "상무·CSO 요건 Lv.15 · 점검 60 · 도감 25 · 기술사 · 신뢰도 9,000",
           str((rank['reqLv'], rank['reqInsp'], rank['reqDex'], rank['reqCert'], rank['reqTrust'])))
-    check(json.loads(ctx.eval("JSON.stringify(CORP_RANKS[5])"))['reqLv'] == 12, "부장(행정안전부 장관 아님) 요건은 그대로 Lv.12")
+    lv = [json.loads(ctx.eval("JSON.stringify(CORP_RANKS[%d])" % i))['reqLv'] for i in range(7)]
+    check(lv == [1, 2, 6, 9, 11, 13, 15],
+          "사내 직급 레벨 문턱 = 인턴 1 · 사원 2 · 대리 6 · 과장 9 · 차장 11 · 부장 13 · CSO 15", str(lv))
     check(json.loads(ctx.eval("JSON.stringify(CORP_RANKS[5])"))['reqDex'] == 18, "부장 요건에 도감 18종 조건")
+    DEX25 = "{a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,m:1,n:1,o:1,p:1,q:1,r:1,s:1,t:1,u:1,v:1,w:1,x:1,y:1}"
     DEX24 = "{a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,m:1,n:1,o:1,p:1,q:1,r:1,s:1,t:1,u:1,v:1,w:1,x:1}"
-    DEX23 = "{a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,m:1,n:1,o:1,p:1,q:1,r:1,s:1,t:1,u:1,v:1,w:1}"
-    ctx.eval("reset({day:41, certIdx:4, level:15, trust:9000, inspectionsDone:45, corpRankIdx:5, stamina:120, dex:%s});" % DEX24)
+    ctx.eval("reset({day:41, certIdx:4, level:15, trust:9000, inspectionsDone:60, corpRankIdx:5, stamina:120, dex:%s});" % DEX25)
     ctx.eval("openCareerModal();")
     b = btn(ctx, 'startCorpPromotion(6)')
-    check(bool(b) and b['disabled'] is False, "Lv.15 · 점검 45 · 도감 24 → 상무 승진심사 버튼 활성")
+    check(bool(b) and b['disabled'] is False, "Lv.15 · 점검 60 · 도감 25 → 상무 승진심사 버튼 활성")
     modal = ctx.eval("stage()")
-    check('Lv.15' in modal and '45/45' in modal and '도감 24/24' in modal,
-          "버튼 조건에 Lv.15 · 점검 45/45 · 도감 24/24 표기")
-    ctx.eval("state.dex = %s; openCareerModal();" % DEX23)
+    check('Lv.15' in modal and '60/60' in modal and '도감 25/25' in modal,
+          "버튼 조건에 Lv.15 · 점검 60/60 · 도감 25/25 표기")
+    ctx.eval("state.dex = %s; openCareerModal();" % DEX24)
     bd = btn(ctx, 'startCorpPromotion(6)')
-    check(bool(bd) and bd['disabled'] is True and '23/24' in ctx.eval("stage()"), "도감 23종 → disabled(경계값)")
-    ctx.eval("state.dex = %s; state.inspectionsDone = 44; openCareerModal();" % DEX24)
+    check(bool(bd) and bd['disabled'] is True and '24/25' in ctx.eval("stage()"), "도감 24종 → disabled(경계값)")
+    ctx.eval("state.dex = %s; state.inspectionsDone = 59; openCareerModal();" % DEX25)
     b2 = btn(ctx, 'startCorpPromotion(6)')
-    check(bool(b2) and b2['disabled'] is True and '44/45' in ctx.eval("stage()"), "점검 44회 → disabled(경계값)")
-    ctx.eval("state.inspectionsDone = 45; state.level = 14; openCareerModal();")
+    check(bool(b2) and b2['disabled'] is True and '59/60' in ctx.eval("stage()"), "점검 59회 → disabled(경계값)")
+    ctx.eval("state.inspectionsDone = 60; state.level = 14; openCareerModal();")
     b3 = btn(ctx, 'startCorpPromotion(6)')
     check(bool(b3) and b3['disabled'] is True, "Lv.14 → disabled(경계값)")
-    # 진급 신뢰도 조건은 상무·CSO에만 있다 — 6,999는 막히고 7,000에서 열린다
-    ctx.eval("state.level = 15; state.trust = 6999; openCareerModal();")
+    # 진급 신뢰도 조건은 상무·CSO에만 있다 — 8,999는 막히고 9,000에서 열린다
+    ctx.eval("state.level = 15; state.trust = 8999; openCareerModal();")
     b4 = btn(ctx, 'startCorpPromotion(6)')
-    check(bool(b4) and b4['disabled'] is True and ('6,999/7,000' in ctx.eval("stage()") or '6999/7000' in ctx.eval("stage()")), "신뢰도 6,999 → disabled(경계값·모달에 6,999/7,000 표기)")
+    check(bool(b4) and b4['disabled'] is True and ('8,999/9,000' in ctx.eval("stage()") or '8999/9000' in ctx.eval("stage()")), "신뢰도 8,999 → disabled(경계값·모달에 8,999/9,000 표기)")
     _st = ctx.eval("state.stamina")
     ctx.eval("startCorpPromotion(6);")
     check(ctx.eval("state.stamina") == _st and ctx.eval("state.corpRankIdx") == 5,
-          "신뢰도 6,999 직접 호출 → 차단(체력·직급 변화 없음)")
+          "신뢰도 8,999 직접 호출 → 차단(체력·직급 변화 없음)")
     loghtml = ctx.eval("document.getElementById('log-box').children.map(function(p){return p.innerHTML;}).join('|')")
     check('승진심사 자격 미달' in loghtml, "차단 로그 출력")
-    ctx.eval("state.trust = 7000; openCareerModal();")
+    ctx.eval("state.trust = 9000; openCareerModal();")
     b5 = btn(ctx, 'startCorpPromotion(6)')
-    check(bool(b5) and b5['disabled'] is False, "신뢰도 7,000 → CSO 승진심사 가능")
+    check(bool(b5) and b5['disabled'] is False, "신뢰도 9,000 → CSO 승진심사 가능")
     # 다른 등급에는 신뢰도 조건이 없다 (사원 승진은 신뢰도 0에서도 가능)
     ctx.eval("reset({day:5, certIdx:1, level:2, trust:0, inspectionsDone:3, stamina:100}); openCareerModal();")
     check('신뢰도' not in ctx.eval("stage()").split('사내 인사승진 심사')[1].split('</button>')[0], "사원 승진 조건 UI에는 신뢰도 없음")
+    # 상향된 직급 레벨 문턱 — 대리(reqLv 6) 경계값 5↔6
+    DEX6 = "{a:1,b:1,c:1,d:1,e:1,f:1}"
+    ctx.eval("reset({day:10, certIdx:1, level:5, trust:0, inspectionsDone:8, corpRankIdx:1, stamina:120, dex:%s}); openCareerModal();" % DEX6)
+    b6 = btn(ctx, 'startCorpPromotion(2)')
+    check(bool(b6) and b6['disabled'] is True and 'Lv.6' in ctx.eval("stage()"), "대리 승진 Lv.5 → disabled(경계값·안내 Lv.6)")
+    ctx.eval("state.level = 6; openCareerModal();")
+    b7 = btn(ctx, 'startCorpPromotion(2)')
+    check(bool(b7) and b7['disabled'] is False, "대리 승진 Lv.6 → 버튼 활성")
 
     print("[15] 순찰 신뢰도 하향 · 대형재해 특보")
     ctx.eval("reset({day:5, certIdx:1, level:4, trust:0, money:0, stamina:100, upgrades:{detector:1,stamina:1}});")
