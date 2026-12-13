@@ -288,10 +288,10 @@ check('const AGING_PER_YEAR = 3;' in src, '노화 상수(연 -3) 유지')
 check('16500 + (state.agencyLastFailed ? 1000 : 0)' in src, '행정안전부 장관 요건 신뢰도 16,500 유지(실패 중 17,500)')
 check('reqCert: 4, reqLv: 15, reqInsp: 100, reqDex: 28, reqTrust: 10000' in src, '상무·CSO 진급 요건 Lv.15 · 점검 100 · 도감 28종 · 신뢰도 10,000 유지')
 check('reqCert: 1, reqLv: 7, reqInsp: 10, reqDex: 7, reqTrust: 500' in src
-      and 'reqCert: 2, reqLv: 10, reqInsp: 16, reqDex: 11, reqTrust: 2300' in src
+      and 'reqCert: 2, reqLv: 9, reqInsp: 16, reqDex: 11, reqTrust: 2300' in src
       and 'reqCert: 2, reqLv: 13, reqInsp: 24, reqDex: 15, reqTrust: 4000' in src
-      and 'reqCert: 3, reqLv: 14, reqInsp: 40, reqDex: 20, reqTrust: 5800' in src,
-      '사내 직급 요건(대리 Lv.7／과장 Lv.10／차장 Lv.13／부장 Lv.14 + 도감·신뢰도) 유지')
+      and 'reqCert: 3, reqLv: 14, reqInsp: 40, reqDex: 20, reqTrust: 6500' in src,
+      '사내 직급 요건(대리 Lv.7／과장 Lv.9／차장 Lv.13／부장 Lv.14 + 도감·신뢰도) 유지')
 check("title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 0" in src,
       '사원은 자격증 없이 승진(reqCert 0) 유지')
 check('return 14800 + state.agencyTerms * 1500' in src, '원장 신뢰도 요건(14,800 + 연임 1,500) 유지')
