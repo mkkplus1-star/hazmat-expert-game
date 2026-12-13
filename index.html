@@ -620,8 +620,14 @@
             }
         }
 
+        // [경험치] 2026-12-14: 사내 직급이 오를수록 같은 활동으로 받는 경험치도 커진다
+        //   인턴 1.00 → 사원 1.15 → 대리 1.32 → 과장 1.52 → 차장 1.75 → 부장 2.01 → 상무·CSO 2.31
+        //   gainExp 한 곳에서만 곱해 로그·HUD·레벨업 판정이 모두 같은 값을 쓴다 (로그에는 실제 획득 EXP가 찍힌다)
+        const RANK_EXP_MULT = 1.15;
+        function rankExpMult() { return Math.pow(RANK_EXP_MULT, state.corpRankIdx || 0); }
+
         function gainExp(amount) {
-            const gained = Math.round(amount);
+            const gained = Math.round(amount * rankExpMult());
             state.exp += gained;
             while (state.exp >= state.maxExp) {
                 state.exp -= state.maxExp;
@@ -746,7 +752,7 @@
             h5Rewarded: true,                         // AdSense H5 보상형(adBreak) 훅 사용
             demoSeconds: 8,                           // 승인 후 광고가 없을 때만 쓰는 짧은 대기 (승인 전에는 즉시 지급)
             rewards: {
-                exp:     { icon: '📺', title: '안전 캠페인 시청 · EXP +25' },
+                exp:     { icon: '📺', title: '안전 캠페인 시청 · EXP +25 (직급 배율 반영)' },
                 stamina: { icon: '💧', title: '안전 캠페인 시청 · 체력 +20' },
                 money:   { icon: '💰', title: '안전 캠페인 시청 · 지원금 +20,000원' }
             }
@@ -901,7 +907,7 @@
                             <span class="ad-badge-sm-hide text-[9px] font-bold text-slate-500 shrink-0 whitespace-nowrap">${adBadgeText}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-1.5">
-                            <button onclick="claimSponsor('exp')" ${dis('exp')} class="btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +25${used('exp') ? ' · 완료' : ''}</span></button>
+                            <button onclick="claimSponsor('exp')" ${dis('exp')} class="btn-game bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 rounded-lg text-xs">📺 캠페인 시청<br><span class="text-[10px] opacity-80">EXP +${Math.round(25 * rankExpMult())}${used('exp') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('stamina')" ${dis('stamina')} class="btn-game bg-sky-700 hover:bg-sky-600 text-white font-black py-2 rounded-lg text-xs">💧 캠페인 시청<br><span class="text-[10px] opacity-80">체력 +20${used('stamina') ? ' · 완료' : ''}</span></button>
                             <button onclick="claimSponsor('money')" ${dis('money')} class="btn-game bg-amber-700 hover:bg-amber-600 text-white font-black py-2 rounded-lg text-xs">💰 캠페인 시청<br><span class="text-[10px] opacity-80">지원금 +20,000원${used('money') ? ' · 완료' : ''}</span></button>
                         </div>
@@ -2865,7 +2871,7 @@
                     <button onclick="doSafetyAction('purging')" ${state.money < 150000 || state.stamina < 5 || state.safetyToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-emerald-300">🌬️ 전 공정 질소 치환(불활성화) & 정전기 본딩 정비 (150,000원 · 체력 -5)</div>
-                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -25% 감소, 신뢰도 +20, EXP +${SAFETY_EXP_PURGING} (직급 배율 적용)</div>
                         </div>
                         <span class="text-xs font-black text-emerald-400">${state.safetyToday >= 1 ? '완료' : (state.stamina < 5 ? '체력부족' : '실행')}</span>
                     </button>
@@ -2873,7 +2879,7 @@
                     <button onclick="doSafetyAction('foam')" ${state.money < 350000 || state.stamina < 10 || state.safetyToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-amber-300">🚒 고정식 포소화설비·물분무헤드 노후 배관 전면 교체 (350,000원 · 체력 -10)</div>
-                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30</div>
+                            <div class="text-[11px] text-slate-400">공정위험도 즉시 -45% 감소, 신뢰도 +30, EXP +${SAFETY_EXP_FOAM} (직급 배율 적용)</div>
                         </div>
                         <span class="text-xs font-black text-amber-400">${state.safetyToday >= 1 ? '완료' : (state.stamina < 10 ? '체력부족' : '실행')}</span>
                     </button>
@@ -2884,7 +2890,7 @@
                     <button onclick="investTraining()" ${state.money < TRAINING_COST || state.stamina < 15 || state.trainingToday >= 1 ? 'disabled' : ''} class="btn-game w-full bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 p-2.5 rounded-xl text-left flex justify-between items-center">
                         <div>
                             <div class="text-xs font-black text-fuchsia-300">🎓 안전학회·해외 플랜트 연수 · R&D 논문 투자 (${TRAINING_COST.toLocaleString()}원)</div>
-                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +160·EXP +200 (오답도 조금은 오름)</div>
+                            <div class="text-[11px] text-slate-400">체력 -15 · 하루 1회 → 기술사·실무 2문항 평가, 만점 시 신뢰도 +${TRAINING_TRUST_PER_Q * 2}·EXP +${TRAINING_EXP_PER_Q * 2} (오답 문항도 EXP +${TRAINING_EXP_WRONG_Q})</div>
                         </div>
                         <span class="text-xs font-black text-fuchsia-400 shrink-0 whitespace-nowrap">${state.trainingToday >= 1 ? '완료' : (state.stamina < 15 ? '체력부족' : '응시')}</span>
                     </button>
@@ -2939,7 +2945,8 @@
                     state.riskGauge = Math.max(0, state.riskGauge - 25);
                     state.trust += 20; // [밸런스] 전 +60 → 후 +20
                     state.safetyToday++;
-                    addLog(`🌬️ <b>[불활성화 및 본딩 정비!]</b> 공정위험도 -25% 감소, 안전 신뢰도 +20! (체력 -5)`, "text-emerald-300 font-bold");
+                    const exp = gainExp(SAFETY_EXP_PURGING); // [경험치] 2026-12-14: 안전진단 1단계도 경험치
+                    addLog(`🌬️ <b>[불활성화 및 본딩 정비!]</b> 공정위험도 -25% 감소, 안전 신뢰도 +20, EXP +${exp}! (체력 -5)`, "text-emerald-300 font-bold");
                 } else if (kind === 'foam') {
                     if (state.money < 350000) { addLog(`🚒 <b>[자금 부족]</b> 소화설비 교체에는 350,000원이 필요합니다.`, "text-slate-400"); return; }
                     if (state.stamina < 10) { addLog(`🚒 <b>[체력 부족]</b> 배관 교체·시운전에는 체력 10이 필요합니다.`, "text-slate-400"); return; }
@@ -2948,19 +2955,23 @@
                     state.riskGauge = Math.max(0, state.riskGauge - 45);
                     state.trust += 30; // [밸런스] 전 +160 → 후 +30
                     state.safetyToday++;
-                    addLog(`🚒 <b>[소화설비 전면 교체!]</b> 공정위험도 -45% 대폭 하락, 신뢰도 +30 (체력 -10)`, "text-amber-300 font-bold");
+                    const exp = gainExp(SAFETY_EXP_FOAM); // [경험치] 2026-12-14: 안전진단 2단계 정밀 진단 경험치
+                    addLog(`🚒 <b>[소화설비 전면 교체!]</b> 공정위험도 -45% 대폭 하락, 신뢰도 +30, EXP +${exp} (체력 -10)`, "text-amber-300 font-bold");
                 }
                 updateHUD();
                 if (document.getElementById('gear-modal')) openGearModal(); else renderIdleScreen();
             };
         }
 
+        // [경험치] 2026-12-14: 안전진단 프로젝트(전에는 EXP 0) — 1단계 +28 / 2단계 정밀 +52 (직급 배율 적용)
+        const SAFETY_EXP_PURGING = 28;
+        const SAFETY_EXP_FOAM = 52;
         // [투자] 학회·연수 — 돈만 내면 끝나지 않는다. 기술사·실무 2문항 평가를 통과한 만큼만 성과(신뢰도·EXP)가 나온다
         const TRAINING_COST = 1200000;
         const TRAINING_TRUST_PER_Q = 80;   // 정답 문항 보상 (2문항 만점 = 신뢰도 +160)
-        const TRAINING_EXP_PER_Q = 100;    // 정답 문항 보상 (2문항 만점 = EXP +200)
+        const TRAINING_EXP_PER_Q = 190;    // [경험치] 2026-12-14: 100 → 190 (2문항 만점 = EXP +380)
         const TRAINING_TRUST_WRONG_Q = 20; // 오답도 깎지 않고 아주 약간만 (2문항 모두 오답 = +40)
-        const TRAINING_EXP_WRONG_Q = 30;   // (2문항 모두 오답 = EXP +60)
+        const TRAINING_EXP_WRONG_Q = 45;   // [경험치] 2026-12-14: 30 → 45 (2문항 모두 오답 = EXP +90)
         function trainingPool() {
             const b = EXAM_BANKS[4]; // 화공안전기술사(최고 난도) 기출·실무 문항
             return [...b.written, ...b.practical];
@@ -4202,6 +4213,7 @@
                     </div>
                     <div class="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left leading-relaxed">
                         📌 국가기술자격은 <b class="text-amber-200">이전 자격 + 큐넷 실무경력</b>(게임 2일 = 실무 1년)만 보고 응시할 수 있고, 사내 진급은 <b class="text-sky-200">자격 · 레벨 · 현장 점검 횟수 · 물질도감 수집 수</b>(상무·CSO는 신뢰도 10,000까지)로 판정합니다.
+                        <div class="pt-1 text-emerald-300 font-bold">⚡ 현재 경험치 배율 ×${rankExpMult().toFixed(2)} — 직급이 오르면 모든 활동의 경험치가 커집니다 (인턴 ×1.00 → 사원 ×1.15 → 대리 ×1.32 → 과장 ×1.52 → 차장 ×1.75 → 부장 ×2.01 → 상무·CSO ×2.31).</div>
                     </div>
 
                     ${nextCorp ? `
@@ -4828,11 +4840,14 @@
                 stepIdx++;
                 if (stepIdx < allSteps.length) {
                     if (stepIdx === 3 && score < 2) {
-                        addLog(`📝 <b>[${CERT_LEVELS[targetCertIdx].name} 1차 필기 탈락 (${score}/3)]</b> 과락으로 2차 실기 응시 자격을 얻지 못했습니다.`, "text-rose-400 font-bold");
+                        // [경험치] 2026-12-14: 불합격도 응시·학습 경험치 (합격 200×자격보다 확실히 적게)
+                        const failExp = gainExp(Math.round(targetCertIdx * (40 + score * 12)));
+                        addLog(`📝 <b>[${CERT_LEVELS[targetCertIdx].name} 1차 필기 탈락 (${score}/3)]</b> 과락으로 2차 실기 응시 자격을 얻지 못했습니다. (EXP +${failExp})`, "text-rose-400 font-bold");
                         renderIdleScreen(`
                             <div class="bg-rose-950/80 border border-rose-500/60 p-3.5 rounded-xl text-left text-xs space-y-1">
                                 <div class="font-black text-rose-300">📝 1차 필기시험 불합격 (${score}/3문항 정답)</div>
                                 <div class="text-slate-300">1차 필기에서 2문항 이상 통과해야 2차 실기시험에 응시할 수 있습니다!</div>
+                                <div class="text-emerald-300">응시·학습 경험치: EXP +${failExp}</div>
                             </div>
                         `);
                         return;
@@ -4856,11 +4871,14 @@
                         </div>
                     `);
                 } else {
-                    addLog(`📝 <b>[${CERT_LEVELS[targetCertIdx].name} 최종 불합격 (${score}/6)]</b> 합격 커트라인(5/6)에 미달했습니다.`, "text-rose-400 font-bold");
+                    // [경험치] 2026-12-14: 최종 불합격도 맞힌 문항에 비례한 경험치 (합격 200×자격보다 확실히 적게)
+                    const failExp = gainExp(Math.round(targetCertIdx * (40 + score * 12)));
+                    addLog(`📝 <b>[${CERT_LEVELS[targetCertIdx].name} 최종 불합격 (${score}/6)]</b> 합격 커트라인(5/6)에 미달했습니다. (EXP +${failExp})`, "text-rose-400 font-bold");
                     renderIdleScreen(`
                         <div class="bg-rose-950/80 border border-rose-500/60 p-3.5 rounded-xl text-left text-xs space-y-1">
                             <div class="font-black text-rose-300">📝 최종 불합격 (${score}/6문항 정답 · 5문항 이상 합격)</div>
                             <div class="text-slate-300">실무 작업형 문항까지 6문항 중 5문항 이상 정확히 판별해야 최종 합격합니다!</div>
+                            <div class="text-emerald-300">응시·학습 경험치: EXP +${failExp}</div>
                         </div>
                     `);
                 }
@@ -5382,7 +5400,7 @@
                     <p class="text-xs text-slate-300 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left leading-relaxed">${offer.desc}</p>
                     <div class="space-y-2">
                         <button onclick="resolveCareerOffer('${offer.id}', true)" class="btn-game w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 px-3 rounded-xl text-xs text-left shadow-lg">${offer.acceptText}</button>
-                        <button onclick="resolveCareerOffer('${offer.id}', false)" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 px-3 rounded-xl text-xs text-left">🛡️ 정중히 거절하고 현 현장 지킴이 자리 수호 (신뢰도 +90, EXP +60)</button>
+                        <button onclick="resolveCareerOffer('${offer.id}', false)" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 px-3 rounded-xl text-xs text-left">🛡️ 정중히 거절하고 현 현장 지킴이 자리 수호 (신뢰도 +90, EXP +${Math.round(60 * rankExpMult())})</button>
                     </div>
                 </div>
             `;

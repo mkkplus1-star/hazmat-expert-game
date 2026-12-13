@@ -24,6 +24,8 @@
 15. 소액 안전기금 기부(장비·투자 모달, 250,000원 · 체력 -5 · 하루 1회 → 신뢰도 +30·EXP 없음)
 16. 장비·투자 4종 체력 소모: 연수 -15 · 스마트 안전관제 -15 · 고액 출연 -10 · 기부 -5 (체력 부족 시 버튼 disabled)
 17. 레벨업 곡선(기본 150 · ×1.20+70 · 구 저장본 마이그레이션) · 파견 성공 EXP 80+25×자격
+18. 2026-12-14 경험치 개편: 직급 배율 1.15^직급(인턴 ×1.00 · 과장 ×1.52 · CSO ×2.31) · 안전진단 +28/+52 ·
+    학회·연수 문항당 +190/오답 +45(만점 +380) · 자격시험 불합격 자격등급×(40+정답×12)(0/3 +40 · 4/6 +88)와 합격 +200의 차등
 """
 import json
 import pathlib
@@ -469,8 +471,8 @@ def main():
     check("answerTraining(true)" in ctx.eval("stage()"), "1문항 통과 → 2문항 화면")
     x0 = ctx.eval("state.exp")
     ctx.eval("answerTraining(false);")
-    check(ctx.eval("state.trust") == t0 + 100 and ctx.eval("state.exp") == x0 + 130,
-          "1문항 정답 + 1문항 오답 → 신뢰도 +100 · EXP +130 (오답도 조금 오름, 깎지 않음)",
+    check(ctx.eval("state.trust") == t0 + 100 and ctx.eval("state.exp") == x0 + 235,
+          "1문항 정답 + 1문항 오답 → 신뢰도 +100 · EXP +235 (190+45, 오답도 조금 오름)",
           "%s / %s" % (ctx.eval("state.trust") - t0, ctx.eval("state.exp") - x0))
     check(ctx.eval("state.trainingToday") == 1, "연수 1일 1회 기록")
     check('openGearModal()' in ctx.eval("stage()"), "결과 화면에서 '장비·투자'로 돌아가기")
@@ -483,15 +485,15 @@ def main():
     ctx.eval("state.money = 5000000; state.stamina = 120;")
     tb2 = ctx.eval("state.trust"); xb2 = ctx.eval("state.exp")
     ctx.eval("investTraining(); answerTraining(true); answerTraining(true);")
-    check(ctx.eval("state.trust") == tb2 + 160 and ctx.eval("state.exp") == xb2 + 200,
-          "2문항 만점 → 신뢰도 +160 · EXP +200 (학습·연구니까 EXP 유지)",
+    check(ctx.eval("state.trust") == tb2 + 160 and ctx.eval("state.exp") == xb2 + 380,
+          "2문항 만점 → 신뢰도 +160 · EXP +380 (문항당 190)",
           "%s / %s" % (ctx.eval("state.trust") - tb2, ctx.eval("state.exp") - xb2))
     # 모두 오답이어도 페널티 없이 아주 약간만 오른다
     ctx.eval("state.money = 5000000; state.stamina = 120; nextDay();")
     tx = ctx.eval("state.trust"); xx = ctx.eval("state.exp")
     ctx.eval("investTraining(); answerTraining(false); answerTraining(false);")
-    check(ctx.eval("state.trust") == tx + 40 and ctx.eval("state.exp") == xx + 60,
-          "2문항 모두 오답 → 신뢰도 +40 · EXP +60 (깎지 않고 소폭만)",
+    check(ctx.eval("state.trust") == tx + 40 and ctx.eval("state.exp") == xx + 90,
+          "2문항 모두 오답 → 신뢰도 +40 · EXP +90 (깎지 않고 소폭만)",
           "%s / %s" % (ctx.eval("state.trust") - tx, ctx.eval("state.exp") - xx))
     ctx.eval("state.stamina = 10; openGearModal();")
     b2 = btn(ctx, 'investTraining()')
@@ -676,6 +678,58 @@ def main():
     check(ctx.eval("state.certAcquiredDays[1]") == 16 and ctx.eval("state.certAcquiredDays[2]") == 18,
           "구 저장본 산업기사(D18) → 기능사는 1년 앞선 D16", ctx.eval("JSON.stringify(state.certAcquiredDays)"))
     check(ctx.eval("certCareerMet(3)") is False, "구 저장본 산업기사 → 기능장 경력은 취득일부터 새로 쌓임")
+
+    print("\n[22] 2026-12-14 경험치 개편 — 직급 배율 · 안전진단 · 학회연수 · 자격 불합격")
+    # (1) 직급 배율 1.15^직급 — 인턴 ×1.00 · 과장(3) ×1.52 · 상무·CSO(6) ×2.31
+    ctx.eval("reset({day:10, level:1, exp:0, maxExp:100000, corpRankIdx:0});")
+    check(ctx.eval("gainExp(100)") == 100, "인턴(0) gainExp(100) → 100 (×1.00)")
+    check(abs(ctx.eval("rankExpMult()") - 1.0) < 1e-9, "인턴 배율 ×1.00", str(ctx.eval("rankExpMult()")))
+    ctx.eval("state.corpRankIdx = 3;")
+    check(ctx.eval("gainExp(100)") == 152 and abs(ctx.eval("rankExpMult()") - 1.520875) < 1e-6,
+          "과장(3) gainExp(100) → 152 (×1.52)")
+    ctx.eval("state.corpRankIdx = 6;")
+    check(ctx.eval("gainExp(100)") == 231, "상무·CSO(6) gainExp(100) → 231 (×2.31)")
+    # (2) 안전진단 프로젝트 EXP — 1단계 +28 · 2단계 정밀 +52 (인턴 기준, 직급 배율 적용)
+    ctx.eval("reset({day:10, certIdx:1, level:2, exp:0, maxExp:100000, corpRankIdx:0, money:2000000, stamina:100, maxStamina:100, riskGauge:90});")
+    ctx.eval("openGearModal();")
+    gm = ctx.eval("stage()")
+    check('EXP +28' in gm and 'EXP +52' in gm, "장비·투자 모달에 EXP +28 / +52 표기")
+    x1s = ctx.eval("state.exp")
+    ctx.eval("doSafetyAction('purging');")
+    check(ctx.eval("state.exp") == x1s + 28, "불활성화 정비 EXP +28", str(ctx.eval("state.exp") - x1s))
+    ctx.eval("nextDay(); state.money = 2000000; state.stamina = 100; state.riskGauge = 90;")
+    x2s = ctx.eval("state.exp")
+    ctx.eval("doSafetyAction('foam');")
+    check(ctx.eval("state.exp") == x2s + 52, "소화설비 교체(2단계 정밀) EXP +52", str(ctx.eval("state.exp") - x2s))
+    ctx.eval("state.corpRankIdx = 3; nextDay(); state.money = 2000000; state.stamina = 100; state.riskGauge = 90;")
+    x3s = ctx.eval("state.exp")
+    ctx.eval("doSafetyAction('purging');")
+    check(ctx.eval("state.exp") == x3s + 43, "과장 ×1.52 → 안전진단 +28이 +43으로", str(ctx.eval("state.exp") - x3s))
+    # (3) 학회·연수 모달 문구가 새 수치(문항당 190 · 오답 45)와 동기화
+    ctx.eval("reset({day:11, certIdx:3, level:22, exp:0, maxExp:90000, trust:5000, money:20000000, maxStamina:150, stamina:120, corpRankIdx:0}); openGearModal();")
+    tm = ctx.eval("stage()")
+    check('EXP +380' in tm and 'EXP +45' in tm, "연수 모달 문구: 만점 EXP +380 · 오답 EXP +45")
+    # (4) 자격시험 불합격 EXP — 맞힌 문항에 비례, 합격(200×자격)보다 확실히 적고 0은 아님
+    ctx.eval("reset({day:10, certIdx:0, level:1, exp:0, maxExp:90000, corpRankIdx:0, money:500000, stamina:120, maxStamina:120});")
+    xf = ctx.eval("state.exp")
+    ctx.eval("startCertExam(1, 50000); answerExam(true); answerExam(true); answerExam(true); answerExam(true); answerExam(false); answerExam(false);")
+    check(ctx.eval("state.certIdx") == 0 and ctx.eval("state.exp") == xf + 88,
+          "불합격 4/6 → EXP +88 (합격 200의 44%)", "%s / %s" % (ctx.eval("state.certIdx"), ctx.eval("state.exp") - xf))
+    check('EXP +88' in ctx.eval("stage()"), "불합격 결과 화면에 획득 EXP 표시")
+    ctx.eval("nextDay(); state.stamina = 120; state.money = 500000;")
+    xe = ctx.eval("state.exp")
+    ctx.eval("startCertExam(1, 50000); answerExam(false); answerExam(false); answerExam(false);")
+    check(ctx.eval("state.exp") == xe + 40, "1차 필기 탈락(0/3) → EXP +40 (0은 아님)", str(ctx.eval("state.exp") - xe))
+    ctx.eval("nextDay(); state.stamina = 120; state.money = 500000;")
+    xp = ctx.eval("state.exp")
+    ctx.eval("startCertExam(1, 50000); for (var i = 0; i < 6; i++) answerExam(true);")
+    check(ctx.eval("state.certIdx") == 1 and ctx.eval("state.exp") == xp + 200,
+          "합격 → EXP +200 (불합격 88과 뚜렷한 차등)", str(ctx.eval("state.exp") - xp))
+    # (5) 직급 배율이 합격 보상에도 적용 — 같은 합격이 직급이 높으면 더 크다
+    ctx.eval("reset({day:10, certIdx:0, level:1, exp:0, maxExp:90000, corpRankIdx:3, money:500000, stamina:120, maxStamina:120});")
+    xq = ctx.eval("state.exp")
+    ctx.eval("startCertExam(1, 50000); for (var i = 0; i < 6; i++) answerExam(true);")
+    check(ctx.eval("state.exp") == xq + 304, "과장(×1.52) 합격 → EXP +304", str(ctx.eval("state.exp") - xq))
 
     print("\n결과: %d 통과 / %d 실패" % (ok, fail))
     return 0 if fail == 0 else 1

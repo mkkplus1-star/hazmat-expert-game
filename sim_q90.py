@@ -273,7 +273,7 @@ function endDay(){
 // CSO·원장·행정안전부 장관 도달 시점을 기록 (난이도 서열 검증용)
 function markProgress(){
   if (state.corpRankIdx >= 6 && !S.csoDay) { S.csoDay = state.day; S.csoInsp = state.inspectionsDone; S.csoDex = Object.keys(state.dex).length; S.csoTrust = state.trust; }
-  for (var ri = 0; ri <= state.corpRankIdx; ri++) { if (!S.rankDay[ri]) S.rankDay[ri] = state.day; }
+  for (var ri = 0; ri <= state.corpRankIdx; ri++) { if (!S.rankDay[ri]) { S.rankDay[ri] = state.day; S.rankAge[ri] = getCurrentAge(); } }
   if (state.agencyTerms > 0 && !S.agencyDay) S.agencyDay = state.day;
   if (state.certIdx >= 4 && !S.cert4Day) S.cert4Day = state.day;
   if (state.level >= 15 && !S.lv15Day) S.lv15Day = state.day;
@@ -295,7 +295,7 @@ function runOnce(seed){
         training: 0, investDon: 0, investSys: 0,
         days: 0, finalVal: 0, minMaxStamina: 0, maxMaxStamina: 0, agingLost: 0,
         maxAt40: 0, maxAt65: 0, chiefOffers: 0, offers: {}, offerAt: {}, trace: [],
-        csoDay: 0, csoInsp: 0, csoDex: 0, csoTrust: 0, rankDay: {}, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex25Day: 0, dex28Day: 0, trust10kDay: 0, insp100Day: 0, chiefDay: 0 };
+        csoDay: 0, csoInsp: 0, csoDex: 0, csoTrust: 0, rankDay: {}, rankAge: {}, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex25Day: 0, dex28Day: 0, trust10kDay: 0, insp100Day: 0, chiefDay: 0 };
   window.onload();
   openGearModal(); openHazmatDex();     // buyGear / claimDexMilestone 핸들러 등록
   renderIdleScreen();
@@ -332,7 +332,7 @@ function runOnce(seed){
     agencyTries: S.agencyTries, chiefTries: S.chiefTries, wrongPicks: S.wrongPicks,
     chiefOffers: S.chiefOffers, offers: S.offers, offerAt: S.offerAt,
     training: S.training, investDon: S.investDon, investSys: S.investSys, trace: S.trace,
-    csoDay: S.csoDay, csoInsp: S.csoInsp, csoDex: S.csoDex, csoTrust: S.csoTrust, rankDay: S.rankDay, agencyDay: S.agencyDay, cert4Day: S.cert4Day, lv15Day: S.lv15Day,
+    csoDay: S.csoDay, csoInsp: S.csoInsp, csoDex: S.csoDex, csoTrust: S.csoTrust, rankDay: S.rankDay, rankAge: S.rankAge, agencyDay: S.agencyDay, cert4Day: S.cert4Day, lv15Day: S.lv15Day,
     trust14kDay: S.trust14kDay, dex25Day: S.dex25Day, dex28Day: S.dex28Day, trust10kDay: S.trust10kDay, insp100Day: S.insp100Day, chiefDay: S.chiefDay,
     answers: S.answers, days: S.days, finalVal: S.finalVal,
     firstMax: firstMax
@@ -407,8 +407,14 @@ def summarize(rows, label):
         def rd(i):
             v = [r['rankDay'][str(i)] for r in rows if r.get('rankDay', {}).get(str(i))]
             return v
+        def ra(i):
+            return [r['rankAge'][str(i)] for r in rows if r.get('rankAge', {}).get(str(i))]
         print("사내 직급별 도달일(평균): " + " · ".join(
             "%s %s" % (titles[i], ('D%.1f' % statistics.fmean(rd(i))) if rd(i) else '-') for i in range(7)))
+        print("사내 직급별 도달 만나이(평균): " + " · ".join(
+            "%s %s" % (titles[i], ('%.1f세' % statistics.fmean(ra(i))) if ra(i) else '-') for i in range(7)))
+        print("사내 직급별 도달률: " + " · ".join(
+            "%s %d/%d" % (titles[i], len(rd(i)), n) for i in range(7)))
         print("사내 직급별 체류기간(평균): " + " · ".join(
             "%s %s" % (titles[i], ('%.1f일' % statistics.fmean([r['rankDay'][str(i + 1)] - r['rankDay'][str(i)]
                 for r in rows if r.get('rankDay', {}).get(str(i)) and r.get('rankDay', {}).get(str(i + 1))]))
