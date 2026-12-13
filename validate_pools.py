@@ -287,9 +287,13 @@ check('state.certIdx >= 4 && state.level >= 16' in src, '원장 출마 조건(�
 check('const AGING_PER_YEAR = 3;' in src, '노화 상수(연 -3) 유지')
 check('16500 + (state.agencyLastFailed ? 1000 : 0)' in src, '행정안전부 장관 요건 신뢰도 16,500 유지(실패 중 17,500)')
 check('reqCert: 4, reqLv: 15, reqInsp: 100, reqDex: 28, reqTrust: 10000' in src, '상무·CSO 진급 요건 Lv.15 · 점검 100 · 도감 28종 · 신뢰도 10,000 유지')
-check('reqLv: 6, reqInsp: 8, reqDex: 6' in src and 'reqLv: 8, reqInsp: 14, reqDex: 10' in src
-      and 'reqLv: 11, reqInsp: 20, reqDex: 14' in src and 'reqLv: 13, reqInsp: 28, reqDex: 18' in src,
-      '사내 직급 레벨 문턱(대리 6 · 과장 8 · 차장 11 · 부장 13) 유지')
+check('reqCert: 1, reqLv: 7, reqInsp: 10, reqDex: 7, reqTrust: 500' in src
+      and 'reqCert: 2, reqLv: 9, reqInsp: 16, reqDex: 11, reqTrust: 1500' in src
+      and 'reqCert: 2, reqLv: 12, reqInsp: 24, reqDex: 15, reqTrust: 2500' in src
+      and 'reqCert: 3, reqLv: 14, reqInsp: 40, reqDex: 20, reqTrust: 5800' in src,
+      '사내 직급 요건(대리 Lv.7／과장 Lv.9／차장 Lv.12／부장 Lv.14 + 도감·신뢰도) 유지')
+check("title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 0" in src,
+      '사원은 자격증 없이 승진(reqCert 0) 유지')
 check('return 14800 + state.agencyTerms * 1500' in src, '원장 신뢰도 요건(14,800 + 연임 1,500) 유지')
 check('agencyRequiredTrust()' in src and src.count('agencyRequiredTrust()') >= 3, '원장 신뢰도 요건은 agencyRequiredTrust() 한 곳에서 쓰임(모달·가드 동기화)')
 check('function corpRankMet(idx)' in src and 'corpRankMet(nextCorpIdx)' in src and 'corpRankMet(targetRankIdx)' in src, '사내 진급 판정은 corpRankMet() 한 곳(모달·가드 동기화)')
@@ -300,7 +304,9 @@ check('careerMet && state.money >= req.fee' in src, '자격시험 응시 판정 
 check('certCareerMet(targetCertIdx)' in src, 'startCertExam() 도 실무경력만 검사')
 check('baseTrust * gearMult * 0.24) + 6' in src, '순찰 신뢰도 ×0.24 + 6 하향 유지')
 check('const bonusTrust = 17;' in src, '대형재해 특보 신뢰도 +17 유지')
-check("s.trust >= 300," in src and "s.trust >= 10500," in src, '중간 이벤트 6종 신뢰도 기준(300~10,500) 유지')
+check("s.trust >= 300 &&" in src and "s.trust >= 10500," in src, '중간 이벤트 6종 신뢰도 기준(300~10,500) 유지')
+check(src.count('corpRankMet(s.corpRankIdx + 1)') == 3,
+      '직급 1단계 상승 스카우트 3종은 사내 승진 요건을 갖춘 사람에게만(직급 건너뛰기 차단)')
 check('function investTraining()' in src and 'function investSmartSystem()' in src and 'function investBigDonation()' in src,
       '고액 투자 3종(연수·스마트 안전관제·고액 출연) 유지')
 check('const SMART_ROYALTY = 150000;' in src and 'state.smartSystem ? SMART_ROYALTY : 0' in src,

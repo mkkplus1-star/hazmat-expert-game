@@ -242,17 +242,18 @@
         ];
 
         const CORP_RANKS = [
-            // [밸런스] 사내 진급은 자격증 · 레벨 · 현장 점검 횟수 · 도감 수집 수로 판정한다 (reqTrust가 있는 등급만 신뢰도도 본다)
-            //   상무·CSO는 '레벨 + 도감 + 점검 + 가벼운 신뢰도(10,000)' 중심 — 원장(신뢰도 14,800+)·행정안전부 장관(16,500)보다 먼저 도달하는 관문
+            // [밸런스] 사내 진급은 자격증 · 레벨 · 현장 점검 횟수 · 도감 수집 수 · 신뢰도로 판정한다
+            //   2026-12-14: 대리·과장·차장·부장 레벨 +1(7·9·12·14) · 도감·신뢰도 요건 계단 상향 / 사원은 무자격 승진(자격 요건 없음)
+            //   상무·CSO(점검 100 · 도감 28 · 신뢰도 10,000)가 최종 관문 — 원장(신뢰도 14,800+)·행정안전부 장관(16,500)보다 먼저 도달
             { id: 0, title: '인턴 · 수습사원', bonusWage: 0, reqCert: 0, reqLv: 1, reqInsp: 0, reqDex: 0 },
-            { id: 1, title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 1, reqLv: 2, reqInsp: 3, reqDex: 3 },
-            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 6, reqInsp: 8, reqDex: 6 },
-            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 8, reqInsp: 14, reqDex: 10 },
-            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 11, reqInsp: 20, reqDex: 14 },
-            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 13, reqInsp: 28, reqDex: 18 },
-            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 15, reqInsp: 100, reqDex: 28, reqTrust: 10000 } // [밸런스] 2026-12-13: 도감(reqDex) — 40종 중 28종 · 점검 100회 · 신뢰도(reqTrust) 10,000 (원장 14,800 아래) / 대리 6·과장 8·차장 11·부장 13 (인턴 1·사원 2·CSO 15 유지)
+            { id: 1, title: '정규직 사원 (안전환경팀)', bonusWage: 15000, reqCert: 0, reqLv: 2, reqInsp: 3, reqDex: 3 },
+            { id: 2, title: '대리 (공정안전파트)', bonusWage: 35000, reqCert: 1, reqLv: 7, reqInsp: 10, reqDex: 7, reqTrust: 500 },
+            { id: 3, title: '과장 (위험물총괄선임)', bonusWage: 65000, reqCert: 2, reqLv: 9, reqInsp: 16, reqDex: 11, reqTrust: 1500 },
+            { id: 4, title: '차장 (SHE기획팀장)', bonusWage: 105000, reqCert: 2, reqLv: 12, reqInsp: 24, reqDex: 15, reqTrust: 2500 },
+            { id: 5, title: '부장 (안전보건실장)', bonusWage: 160000, reqCert: 3, reqLv: 14, reqInsp: 40, reqDex: 20, reqTrust: 5800 },
+            { id: 6, title: '상무 · 최고안전책임자(CSO)', bonusWage: 250000, reqCert: 4, reqLv: 15, reqInsp: 100, reqDex: 28, reqTrust: 10000 }
         ];
-        // 사내 진급 판정 — 자격 · 레벨 · 점검 · 도감 (+ reqTrust가 있는 등급은 신뢰도)
+        // 사내 진급 판정 — 자격 · 레벨 · 점검 · 도감 · 신뢰도(요건이 0인 등급은 통과)
         function corpRankMet(idx) {
             const r = CORP_RANKS[idx];
             if (!r) return false;
@@ -327,7 +328,8 @@
                 badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
                 title: "대기업 정유사(S-Refinery) 안전환경팀 경력직 스카우트 제안!",
                 desc: "귀하의 철저한 현장 점검 이력과 위험물기능사 자격을 눈여겨본 국내 굴지의 정유사에서 즉시 정규직 대우 및 직급 1단계 상향 스카우트를 제안해 왔습니다.",
-                cond: (s) => s.certIdx >= 1 && s.corpRankIdx <= 1 && s.trust >= 300,
+                // [밸런스] 2026-12-14: 스카우트도 '사내 진급 요건을 갖춘 사람'에게만 온다 — 직급 요건을 건너뛰지 못하게 corpRankMet(다음 직급)을 함께 본다
+                cond: (s) => s.certIdx >= 1 && s.corpRankIdx <= 1 && s.trust >= 300 && corpRankMet(s.corpRankIdx + 1),
                 acceptText: "✅ 이직 제안 수락 (직급 즉시 1단계 상승 + 사이닝 보너스 21만 원)",
                 applyAccept: (s) => {
                     s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
@@ -358,7 +360,7 @@
                 badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
                 title: "글로벌 화학기업(Global Chemical Korea) SHE 파트장 영입 제안!",
                 desc: "아시아 태평양 본부에서 귀하의 지정수량·방유제 정밀 감리 실적을 높이 평가하여 파격적인 연봉 인상과 함께 과장급 파트장직을 제안했습니다.",
-                cond: (s) => s.certIdx >= 2 && s.corpRankIdx >= 1 && s.corpRankIdx <= 3 && s.trust >= 1450,
+                cond: (s) => s.certIdx >= 2 && s.corpRankIdx >= 1 && s.corpRankIdx <= 3 && s.trust >= 1450 && corpRankMet(s.corpRankIdx + 1), // [밸런스] 2026-12-14: 승진 요건 충족자에게만
                 acceptText: "🌐 글로벌 기업 이직 수락 (직급 즉시 1단계 상승 + 사이닝 보너스 51만 원)",
                 applyAccept: (s) => {
                     s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
@@ -390,7 +392,7 @@
                 badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
                 title: "반도체 초순수·특수가스 FAB 안전총괄 본부장(임원급) 스카우트!",
                 desc: "국가 핵심 반도체 클러스터에서 유해화학물질·특수가스 무재해 시스템을 구축할 최고 책임자로 전격 스카우트 제안을 보내왔습니다.",
-                cond: (s) => s.certIdx >= 3 && s.corpRankIdx >= 3 && s.corpRankIdx <= 5 && s.trust >= 9500,
+                cond: (s) => s.certIdx >= 3 && s.corpRankIdx >= 3 && s.corpRankIdx <= 5 && s.trust >= 9500 && corpRankMet(s.corpRankIdx + 1), // [밸런스] 2026-12-14: 승진 요건 충족자에게만
                 acceptText: "💎 반도체 FAB 본부장 수락 (직급 즉시 1단계 상승 + 보너스 132만 원)",
                 applyAccept: (s) => {
                     s.corpRankIdx = Math.min(6, s.corpRankIdx + 1);
@@ -4292,7 +4294,7 @@
                         <button onclick="renderIdleScreen()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
                     </div>
                     <div class="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-left leading-relaxed">
-                        📌 국가기술자격은 <b class="text-amber-200">이전 자격 + 큐넷 실무경력</b>(게임 2일 = 실무 1년)만 보고 응시할 수 있고, 사내 진급은 <b class="text-sky-200">자격 · 레벨 · 현장 점검 횟수 · 물질도감 수집 수</b>(상무·CSO는 신뢰도 10,000까지)로 판정합니다.
+                        📌 국가기술자격은 <b class="text-amber-200">이전 자격 + 큐넷 실무경력</b>(게임 2일 = 실무 1년)만 보고 응시할 수 있고, 사내 진급은 <b class="text-sky-200">자격 · 레벨 · 현장 점검 횟수 · 물질도감 수집 수 · 신뢰도</b>로 판정합니다(신입 정규직 사원은 자격증 없이 승진).
                         <div class="pt-1 text-emerald-300 font-bold">⚡ 현재 경험치 배율 ×${rankExpMult().toFixed(2)} — 직급이 오르면 모든 활동의 경험치가 커집니다 (인턴 ×1.00 → 사원 ×1.15 → 대리 ×1.32 → 과장 ×1.52 → 차장 ×1.75 → 부장 ×2.01 → 상무·CSO ×2.31).</div>
                     </div>
 
@@ -4300,7 +4302,7 @@
                         <button onclick="startCorpPromotion(${nextCorpIdx})" ${!canPromote ? 'disabled' : ''} class="btn-game w-full bg-sky-950 hover:bg-sky-900 border border-sky-500/60 p-3 rounded-xl text-left flex justify-between items-center">
                             <div>
                                 <div class="text-sm font-black text-sky-300">🏢 사내 인사승진 심사: ${nextCorp.title}</div>
-                                <div class="text-[11px] text-sky-100/80">조건: ${CERT_LEVELS[nextCorp.reqCert].name} · Lv.${nextCorp.reqLv} · 점검 ${state.inspectionsDone}/${nextCorp.reqInsp}회 · 도감 ${dexCount}/${nextCorp.reqDex}종${nextCorp.reqTrust ? ` · 신뢰도 ${state.trust.toLocaleString()}/${nextCorp.reqTrust.toLocaleString()}` : ''} | 체력 -35</div>
+                                <div class="text-[11px] text-sky-100/80">조건: ${nextCorp.reqCert ? CERT_LEVELS[nextCorp.reqCert].name + ' · ' : ''}Lv.${nextCorp.reqLv} · 점검 ${state.inspectionsDone}/${nextCorp.reqInsp}회 · 도감 ${dexCount}/${nextCorp.reqDex}종${nextCorp.reqTrust ? ` · 신뢰도 ${state.trust.toLocaleString()}/${nextCorp.reqTrust.toLocaleString()}` : ''} | 체력 -35</div>
                             </div>
                             <span class="text-xs font-black text-sky-300 shrink-0 ml-2">${canPromote ? '승진심사 ➔' : '조건미달'}</span>
                         </button>
@@ -4805,7 +4807,7 @@
             const targetRank = CORP_RANKS[targetRankIdx];
             if (!targetRank) return;
             if (!corpRankMet(targetRankIdx)) { // [버튼 우회 방지] 버튼 disabled를 우회해도 승진 요건(자격·레벨·점검·도감·신뢰도)을 그대로 본다
-                addLog(`🏢 <b>[승진심사 자격 미달]</b> ${targetRank.title} 승진심사는 ${CERT_LEVELS[targetRank.reqCert].name} · Lv.${targetRank.reqLv} · 점검 ${targetRank.reqInsp}회 · 도감 ${targetRank.reqDex}종${targetRank.reqTrust ? ` · 신뢰도 ${targetRank.reqTrust.toLocaleString()}` : ''} 요건을 갖춰야 응시할 수 있습니다.`, "text-slate-400");
+                addLog(`🏢 <b>[승진심사 자격 미달]</b> ${targetRank.title} 승진심사는 ${targetRank.reqCert ? CERT_LEVELS[targetRank.reqCert].name + ' · ' : ''}Lv.${targetRank.reqLv} · 점검 ${targetRank.reqInsp}회 · 도감 ${targetRank.reqDex}종${targetRank.reqTrust ? ` · 신뢰도 ${targetRank.reqTrust.toLocaleString()}` : ''} 요건을 갖춰야 응시할 수 있습니다.`, "text-slate-400");
                 renderIdleScreen();
                 return;
             }
