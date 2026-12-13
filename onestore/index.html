@@ -128,7 +128,7 @@
             </button>
             <button id="btn-dex" onclick="openHazmatDex()" class="btn-game bg-purple-600 hover:bg-purple-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
                 <span>🧪 물질도감</span>
-                <span id="btn-dex-count" class="text-[10px] opacity-80">0 / 12</span>
+                <span id="btn-dex-count" class="text-[10px] opacity-80">0 / 40</span>
             </button>
             <button id="btn-gear" onclick="openGearModal()" class="btn-game bg-indigo-600 hover:bg-indigo-500 text-white font-black py-2.5 px-1 rounded-xl text-xs sm:text-sm flex flex-col items-center justify-center shadow-lg">
                 <span>🧯 장비·투자</span>
@@ -705,7 +705,7 @@
                     <div class="text-5xl animate-float">🦺🧪</div>
                     <div>
                         <h2 class="text-lg sm:text-xl font-black text-white">${getRankTitle()} (만 ${age}세)</h2>
-                        <p class="text-xs text-slate-400 mt-1">현장 순찰로 위험물을 점검해 생계를 유지하고, 사내 승진과 상위 국가기술자격·국가 안전 수장에 도전하세요!</p>
+                        <p class="text-xs text-slate-400 mt-1">현장 순찰로 위험물을 점검해 생계를 유지하고, 사내 승진과 상위 국가기술자격과 공직 수장에 도전하세요!</p>
                         ${age >= AGING_START_AGE ? `<p class="text-[11px] text-orange-300/90 mt-1">👴 노화: 매년 최대 체력 -${AGING_PER_YEAR} (만 ${AGING_START_AGE}세부터)${state.maxStamina <= AGING_FLOOR ? ` · 하한 ${AGING_FLOOR} 도달` : ` · 하한 ${AGING_FLOOR}`}</p>` : ''}
                     </div>
                     ${state.riskGauge >= 65 ? `<div class="bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs p-2.5 rounded-xl font-bold">🚨 경고: 공장 공정위험도(${state.riskGauge}%)가 임계치(100%)에 근접했습니다! 현장 점검으로 위험도를 낮추세요!</div>` : ''}
