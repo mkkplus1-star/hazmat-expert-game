@@ -13,7 +13,7 @@
  5. 사내 승진 1~6단계: 보기 3개·정답 1개, 단계별 문항 중복 없음
  6. 중대산업재해 특보: 보기 3개·정답 1개
  7. 전체 문항 질문 문구 중복(정규화 후 완전 일치·유사도 0.92 이상) 없음
- 8. 밸런스 불변 가드: 승진 심사 문항 수 3, 자격시험 1일 1회, 노화 상수, 총괄수석 요건
+ 8. 밸런스 불변 가드: 승진 심사 문항 수 3, 자격시험 1일 1회, 노화 상수, 행정안전부 장관 요건
 """
 import json
 import pathlib
@@ -128,9 +128,17 @@ for name in names:
 check(scenario_ok, '모든 시나리오 렌더·정답 1개·보기 중복 없음', '%d종' % len(seen_names))
 
 ids = js("HAZMAT_MASTER.map(h => h.id)")
-for name in sorted(seen_names):
-    pass
-check(len(ids) == 12, '도감 물질 ID 12종 유지', ','.join(ids[:3]) + '…')
+check(len(ids) == 40, '도감 물질 40종(제1~6류) 유지', '%d종' % len(ids))
+check(len(set(ids)) == len(ids), '도감 물질 ID 중복 없음')
+classes = js("HAZMAT_MASTER.map(h => h.cls)")
+check(all(c in ('제1류','제2류','제3류','제4류','제5류','제6류') for c in classes),
+      '도감 유별 표기 정상', ' '.join(sorted(set(classes))))
+hz = js("HAZMAT_MASTER")
+check(not [h['id'] for h in hz if not (h.get('name') and h.get('qty') and h.get('prop') and h.get('fire'))],
+      '도감 항목 필수 필드(명칭·지정수량·성상·소화)')
+src_ids = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'index.html').read_text(encoding='utf-8')
+unreachable = [h['id'] for h in hz if src_ids.count("'%s'" % h['id']) + src_ids.count('"%s"' % h['id']) < 2]
+check(not unreachable, '모든 도감 물질이 순찰·지정수량·표본 판독으로 수집 가능', '미수집 경로 %d종' % len(unreachable))
 
 acc = js("MAJOR_ACCIDENT_EVENTS")
 acc_bad = [e['badge'] for e in acc if sum(1 for o in e['opts'] if o['ok']) != 1 or len(e['opts']) != 3]
@@ -275,10 +283,16 @@ check('if (state.examToday >= 1)' in src, '자격시험 하루 1회 제한 유�
 check('if (state.auditsToday >= 1)' in src and 'state.auditsToday = (state.auditsToday || 0) + 1' in src,
       '타 사업장 파견 하루 1회 제한 유지')
 check('state.auditsToday = 0;' in src, '파견 횟수 nextDay() 초기화 유지')
-check('state.certIdx >= 4 && state.level >= 14' in src, '기술원장 출마 조건(화공안전기술사 · Lv.14) 유지')
+check('state.certIdx >= 4 && state.level >= 16' in src, '원장 출마 조건(화공안전기술사 · Lv.16) 유지')
 check('const AGING_PER_YEAR = 3;' in src, '노화 상수(연 -3) 유지')
-check('12000 + (state.agencyLastFailed ? 1000 : 0)' in src, '총괄수석 요건 신뢰도 12,000 유지')
-check('reqCert: 4, reqLv: 15, reqInsp: 45' in src, '상무·CSO 진급 요건 Lv.15 · 점검 45 유지')
+check('17400 + (state.agencyLastFailed ? 1000 : 0)' in src, '행정안전부 장관 요건 신뢰도 17,400 유지')
+check('reqCert: 4, reqLv: 15, reqInsp: 45, reqDex: 24' in src, '상무·CSO 진급 요건 Lv.15 · 점검 45 · 도감 24종 유지')
+check('const requiredAgencyTrust = 14000 + state.agencyTerms * 1500' in src, '원장 신뢰도 요건(14,000 + 연임 1,500) 유지')
+# [자격] 자격시험은 실무경력만 본다 — 레벨·신뢰도·도감 요건 잔재 없음
+cert_block = re.search(r'const certReqs = \[(.*?)\];', src, re.S).group(1)
+check(not re.search(r'(lv|trust|dex):', cert_block), '자격시험 요건에 레벨·신뢰도·도감 조건 없음')
+check('careerMet && state.money >= req.fee' in src, '자격시험 응시 판정 = 실무경력 + 응시료 + 체력')
+check('certCareerMet(targetCertIdx)' in src, 'startCertExam() 도 실무경력만 검사')
 check('baseTrust * gearMult * 0.24) + 6' in src, '순찰 신뢰도 ×0.24 + 6 하향 유지')
 check('const bonusTrust = 17;' in src, '대형재해 특보 신뢰도 +17 유지')
 check("s.trust >= 300," in src and "s.trust >= 10500," in src, '중간 이벤트 6종 신뢰도 기준(300~10,500) 유지')
@@ -297,6 +311,75 @@ check('state.money < 250000 || state.stamina < 5' in src and 'gainExp(20)' not i
       '안전기금 기부 25만 원 · 체력 -5 · EXP 없음 유지')
 check('adsenseClient' in src and 'h5Rewarded' in src, '광고 자리 설정 유지')
 check("'./sw.js'" in src, 'PWA 서비스워커 등록 유지')
+
+# ---------------------------------------------------------------- 9. 보기 길이 균형
+print("\n[9] 정답이 가장 긴 보기인 비율 (무작위 기준 33.3%)")
+import unicodedata
+from analyze_length_bias import vis_len, rows_from_opts
+
+
+def bias_rows():
+    out = []
+    for name in dict.fromkeys(names):
+        try:
+            SQRT.eval("resetScenarioState()")
+            SQRT.eval("%s()" % name)
+            html = SQRT.eval("document.getElementById('game-stage').innerHTML")
+            raw = re.findall(r'<button onclick="[a-zA-Z0-9_]+\((true|false)[^"]*"[^>]*>(.*?)</button>', html, re.S)
+            opts = [{'text': re.sub(r'<[^>]+>', '', t).strip(), 'ok': f == 'true'} for f, t in raw]
+            r = rows_from_opts('순찰 시나리오', name, opts)
+            if r:
+                out.append(r)
+        except Exception:
+            pass
+    for e in acc:
+        r = rows_from_opts('대형재해 특보', e.get('badge', ''), e['opts'])
+        if r:
+            out.append(r)
+    for p in dq:
+        r = rows_from_opts('지정수량', p['q'], [{'text': p['ans'], 'ok': True}] + [{'text': t, 'ok': False} for t in p['traps']])
+        if r:
+            out.append(r)
+    for c in cases:
+        r = rows_from_opts('표지·게시판', c['q'], [{'text': c['ans'], 'ok': True}] + [{'text': t, 'ok': False} for t in c['traps']])
+        if r:
+            out.append(r)
+    for g in ('1', '2', '3', '4'):
+        for stage in ('written', 'practical'):
+            for it in exam[g][stage]:
+                r = rows_from_opts('자격시험', it['q'], it['opts'])
+                if r:
+                    out.append(r)
+    for g in ('1', '2', '3', '4', '5', '6'):
+        for it in corp[g]:
+            r = rows_from_opts('사내승진', it['q'], it['opts'])
+            if r:
+                out.append(r)
+    return out
+
+
+bias = bias_rows()
+bias_bad = []
+for pool_name in ('순찰 시나리오', '대형재해 특보', '지정수량', '표지·게시판', '자격시험', '사내승진'):
+    sub = [r for r in bias if r['pool'] == pool_name]
+    n_long = sum(1 for r in sub if r['strict_longest'])
+    allowed = (len(sub) + 2) // 3  # 무작위 기준(1/3) 이하
+    check(n_long <= allowed, '%s 보기 길이 균형' % pool_name,
+          '%d/%d (%.1f%%) · 허용 %d' % (n_long, len(sub), 100.0 * n_long / max(1, len(sub)), allowed))
+    if n_long > allowed:
+        bias_bad.append(pool_name)
+total_long = sum(1 for r in bias if r['strict_longest'])
+check(total_long <= len(bias) // 10, '전체 정답 최장 비율 ≤ 10%',
+      '%d/%d (%.1f%%)' % (total_long, len(bias), 100.0 * total_long / max(1, len(bias))))
+gap_bad = []
+for pool_name in ('순찰 시나리오', '지정수량', '자격시험', '사내승진'):
+    sub = [r for r in bias if r['pool'] == pool_name]
+    if not sub:
+        continue
+    diff = sum(r['ans_len'] - (sum(r['lens']) - r['ans_len']) / 2.0 for r in sub) / len(sub)
+    gap_bad.append((pool_name, diff))
+check(all(abs(d) <= 4.0 for _, d in gap_bad), '정답-오답 평균 길이 차 4자 이내',
+      ' · '.join('%s %+.1f' % (k, v) for k, v in gap_bad))
 
 # ---------------------------------------------------------------- 결과 표
 print("\n[문항 수 요약]")

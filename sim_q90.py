@@ -12,7 +12,7 @@
 같은 시드라도 100% 런과 난수 흐름이 달라진다.
 
 플레이 정책(90% 정답률의 '능숙한 플레이어')
-  · 하루: (장비 구매) → 총괄수석 검증 → 자격시험(1회/일) → 사내승진 → 기술원장 선출·임기
+  · 하루: (장비 구매) → 행정안전부 장관 검증 → 자격시험(1회/일) → 사내승진 → 원장 선출·임기
           → 외부 안감리(1회/일) → 현장 순찰(체력 35) 순으로 조건이 되면 실행, 체력이 모자라면 하루 마감
   · 조건 충족 여부는 openCareerModal() 이 그린 버튼의 disabled 속성으로 판정한다(게임 규칙 그대로)
   · 스카우트·공직 제안은 수락, 도감 마일스톤 보상은 수령, 위험도 ≥55면 안전설비 정비(자금 여유 시)
@@ -111,7 +111,7 @@ function btnList(html){
   return out;
 }
 
-// 선택지 점수: ok:true(=정답) 1점, 오답 0점. 원장 선출·총괄수석은 delta, 실격 선택지는 최하.
+// 선택지 점수: ok:true(=정답) 1점, 오답 0점. 원장 선출·행정안전부 장관은 delta, 실격 선택지는 최하.
 function scoreOf(onc){
   var m;
   if ((m = onc.match(/^resolveCareerOffer\('[^']*',\s*(true|false)\)/))) return m[1] === 'true' ? 1 : 0; // 스카우트·공직 제안: 수락 > 거절
@@ -158,7 +158,7 @@ function answerFlow(){
   return false;
 }
 
-// 자격·승진·감리·원장·총괄수석: openCareerModal() 이 disabled 로 표시한 조건을 그대로 신뢰
+// 자격·승진·감리·원장·행정안전부 장관: openCareerModal() 이 disabled 로 표시한 조건을 그대로 신뢰
 function careerAction(prefix, name){
   openCareerModal();
   var list = btnList(stageHtml());
@@ -173,12 +173,13 @@ function careerAction(prefix, name){
   }
   return false;
 }
-// 👑 총괄수석은 임명직 — 대기실에 뜬 '임명 제안'을 수락해야 인사청문회로 이어진다
+// 👑 행정안전부 장관은 임명직 — 대기실에 뜬 '임명 제안'을 수락해야 인사청문회로 이어진다
 function maybeAcceptChief(){
   if (state.gameEnded) return false;
   var html = stageHtml();
   if (html.indexOf('acceptChiefOffer') < 0) return false;
   S.chiefOffers++;
+  if (!S.chiefDay) S.chiefDay = state.day;
   eval('acceptChiefOffer()');
   answerFlow();
   return true;
@@ -210,7 +211,7 @@ function gearStep(){
   return false;
 }
 function dexStep(){
-  var n = Object.keys(state.dex).length, ms = [4, 8, 12];
+  var n = Object.keys(state.dex).length, ms = [10, 20, 30, 40];
   for (var i = 0; i < ms.length; i++) {
     if (n >= ms[i] && state.claimedMilestones.indexOf(ms[i]) < 0) {
       claimDexMilestone(ms[i]); S.dexClaims++;
@@ -269,6 +270,17 @@ function endDay(){
   return true;
 }
 
+// CSO·원장·행정안전부 장관 도달 시점을 기록 (난이도 서열 검증용)
+function markProgress(){
+  if (state.corpRankIdx >= 6 && !S.csoDay) S.csoDay = state.day;
+  if (state.agencyTerms > 0 && !S.agencyDay) S.agencyDay = state.day;
+  if (state.certIdx >= 4 && !S.cert4Day) S.cert4Day = state.day;
+  if (state.level >= 15 && !S.lv15Day) S.lv15Day = state.day;
+  if (state.trust >= 14000 && !S.trust14kDay) S.trust14kDay = state.day;
+  var n = Object.keys(state.dex).length;
+  if (n >= 24 && !S.dex24Day) S.dex24Day = state.day;
+}
+
 function runOnce(seed){
   __seed = seed;
   localStorage.removeItem('hazmatMasterSaveV1');
@@ -278,7 +290,8 @@ function runOnce(seed){
         agencyTries: 0, chiefTries: 0, safety: 0, gearDet: 0, gearSta: 0, dexClaims: 0,
         training: 0, investDon: 0, investSys: 0,
         days: 0, finalVal: 0, minMaxStamina: 0, maxMaxStamina: 0, agingLost: 0,
-        maxAt40: 0, maxAt65: 0, chiefOffers: 0, offers: {}, offerAt: {}, trace: [] };
+        maxAt40: 0, maxAt65: 0, chiefOffers: 0, offers: {}, offerAt: {}, trace: [],
+        csoDay: 0, agencyDay: 0, cert4Day: 0, lv15Day: 0, trust14kDay: 0, dex24Day: 0, chiefDay: 0 };
   window.onload();
   openGearModal(); openHazmatDex();     // buyGear / claimDexMilestone 핸들러 등록
   renderIdleScreen();
@@ -292,6 +305,7 @@ function runOnce(seed){
     if (state.gameEnded) break;
     dexStep();
     dayActions();
+    markProgress();
     if (state.gameEnded) break;
     if (!endDay()) break;
     var ageNow = getCurrentAge();
@@ -314,6 +328,8 @@ function runOnce(seed){
     agencyTries: S.agencyTries, chiefTries: S.chiefTries, wrongPicks: S.wrongPicks,
     chiefOffers: S.chiefOffers, offers: S.offers, offerAt: S.offerAt,
     training: S.training, investDon: S.investDon, investSys: S.investSys, trace: S.trace,
+    csoDay: S.csoDay, agencyDay: S.agencyDay, cert4Day: S.cert4Day, lv15Day: S.lv15Day,
+    trust14kDay: S.trust14kDay, dex24Day: S.dex24Day, chiefDay: S.chiefDay,
     answers: S.answers, days: S.days, finalVal: S.finalVal,
     firstMax: firstMax
   };
@@ -372,8 +388,18 @@ def summarize(rows, label):
         print("투자: 연수 %.1f회 · 고액출연 %d/%d런 · 스마트안전관제 %d/%d런" %
               (avg('training'), sum(1 for r in rows if r['investDon']), n,
                sum(1 for r in rows if r['investSys']), n))
+    def rate(key):
+        k = sum(1 for r in rows if r.get(key))
+        return '%3d / %d (%5.1f%%)' % (k, n, 100.0 * k / n)
+    print("난이도 서열: 장관(행안부) 달성 %s · 원장 진입 %s · 상무·CSO 달성 %s (기술사 %s · Lv.15 %s · 도감24 %s)" % (
+        rate('chiefDay'), rate('agencyDay'), rate('csoDay'), rate('cert4Day'), rate('lv15Day'), rate('dex24Day')))
+    def days_avg(key):
+        v = [r[key] for r in rows if r.get(key)]
+        return '%4.1f일' % statistics.fmean(v) if v else '  -  '
+    print("평균 도달일 — CSO %s · 원장 %s · 행정안전부 장관 %s (Lv.15 %s · 도감24 %s)" % (
+        days_avg('csoDay'), days_avg('agencyDay'), days_avg('chiefDay'), days_avg('lv15Day'), days_avg('dex24Day')))
     reached = sum(1 for r in rows if r['chiefOffers'] > 0)
-    print("총괄수석 임명제안 도달: %d / %d 런 (%.1f%%) — 그중 엔딩까지 %d런" %
+    print("행정안전부 장관 지명 도달: %d / %d 런 (%.1f%%) — 그중 엔딩까지 %d런" %
           (reached, n, 100.0 * reached / n,
            sum(1 for r in rows if r['ending'].startswith(('true_master', 'bad_dismissed', 'bad_corrupt')))))
     if any('offers' in r for r in rows):
