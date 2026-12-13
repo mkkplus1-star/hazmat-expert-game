@@ -18,8 +18,9 @@
 10. 타 사업장 파견 하루 1회: 1회 파견 후 같은 날 버튼 disabled·'오늘 파견 완료' 표시, 함수 직접 호출도 차단
     (체력·수당 재차감 없음), nextDay() 후 재파견 가능, 구 저장본(파견 기록 없음) 호환
 11. 한국소방산업기술원 원장 지원 조건: 화공안전기술사(certIdx 4) · Lv.16 · 신뢰도 14,800+연임 1,500 (경계값 14,799↔14,800), 버튼·함수 가드 동기화, UI는 공모 지원 → 임원추천위원회 심사 → 소방청장 임명 문구
-12. 상무·CSO 진급 요건: Lv.15 · 도감 28종 · 현장 점검 100회 · 기술사 · 신뢰도 10,000 (경계값 27↔28, 99↔100, Lv.14↔15, 9,999↔10,000) · 사내 직급 레벨 문턱 인턴1·사원2·대리7·과장9·차장12·부장14·CSO15
+12. 상무·CSO 진급 요건: Lv.15 · 도감 28종 · 현장 점검 100회 · 기술사 · 신뢰도 10,000 (경계값 27↔28, 99↔100, Lv.14↔15, 9,999↔10,000) · 사내 직급 레벨 문턱 인턴1·사원2·대리7·과장10·차장13·부장14·CSO15
     2026-12-14 상향: 대리·과장·차장·부장 레벨 +1 및 도감·신뢰도 단계 요건, 사원은 자격증 없음(무자격 승진)
+    2026-12-14 2차: 과장 Lv.10 · 신뢰도 2,300 / 차장 Lv.13 · 신뢰도 4,000 (부장 Lv.14·5,800 아래 계단)
     스카우트(직급 1단계 상승) 제안은 사내 승진 요건을 갖춘 사람에게만 온다 — 직급 요건을 건너뛰지 못한다
 13. 순찰 신뢰도 하향(×0.24 + 6)과 대형재해 특보 +17, 행정안전부 장관 요건 Lv.15 유지
 14. 고액 투자 3종: 연수(1,200,000원 · 체력 -15 · 1일 1회 · 기술사·실무 2문항 평가 → 만점 신뢰도 +160·EXP +200, 오답은 페널티 없이 소폭(문항당 +20/+30)), 스마트 안전관제(7,000,000원 1회 → 매일 기술료 150,000원), 안전기금 고액 출연(2,500,000원 1회 → 신뢰도 +300·위험도 -15%·EXP 없음), 구 저장본 호환
@@ -389,8 +390,8 @@ def main():
           "상무·CSO 요건 Lv.15 · 점검 100 · 도감 28 · 기술사 · 신뢰도 10,000",
           str((rank['reqLv'], rank['reqInsp'], rank['reqDex'], rank['reqCert'], rank['reqTrust'])))
     lv = [json.loads(ctx.eval("JSON.stringify(CORP_RANKS[%d])" % i))['reqLv'] for i in range(7)]
-    check(lv == [1, 2, 7, 9, 12, 14, 15],
-          "사내 직급 레벨 문턱 = 인턴 1 · 사원 2 · 대리 7 · 과장 9 · 차장 12 · 부장 14 · CSO 15", str(lv))
+    check(lv == [1, 2, 7, 10, 13, 14, 15],
+          "사내 직급 레벨 문턱 = 인턴 1 · 사원 2 · 대리 7 · 과장 10 · 차장 13 · 부장 14 · CSO 15", str(lv))
     cert = [json.loads(ctx.eval("JSON.stringify(CORP_RANKS[%d])" % i)).get('reqCert', 0) for i in range(7)]
     check(cert == [0, 0, 1, 2, 2, 3, 4],
           "직급별 자격 요건 = 인턴·사원 없음(무자격) · 대리 기능사(1) · 과장·차장 산업기사(2) · 부장 기능장(3) · CSO 기술사(4)", str(cert))
@@ -399,7 +400,7 @@ def main():
     trust = [json.loads(ctx.eval("JSON.stringify(CORP_RANKS[%d])" % i)).get('reqTrust', 0) for i in range(7)]
     check(dex == [0, 3, 7, 11, 15, 20, 28], "도감 요건 계단 = 0·3·7·11·15·20·28", str(dex))
     check(insp == [0, 3, 10, 16, 24, 40, 100], "현장 점검 요건 계단 = 0·3·10·16·24·40·100", str(insp))
-    check(trust == [0, 0, 500, 1500, 2500, 5800, 10000], "신뢰도 요건 계단 = 0·0·500·1,500·2,500·5,800·10,000", str(trust))
+    check(trust == [0, 0, 500, 2300, 4000, 5800, 10000], "신뢰도 요건 계단 = 0·0·500·2,300·4,000·5,800·10,000", str(trust))
     check(json.loads(ctx.eval("JSON.stringify(CORP_RANKS[5])"))['reqDex'] == 20, "부장 요건에 도감 20종 조건")
     check(all(dex[i] <= dex[i+1] and insp[i] <= insp[i+1] and trust[i] <= trust[i+1] and lv[i] <= lv[i+1] for i in range(6)),
           "직급 요건이 단조 증가(역전 없음)")
@@ -456,8 +457,8 @@ def main():
     check('신뢰도' not in ctx.eval("stage()").split('사내 인사승진 심사')[1].split('</button>')[0], "사원 승진 조건 UI에는 신뢰도 없음")
     # 상향된 직급 요건 — 직급별 경계값: 요건을 하나라도 1 미달이면 잠기고, 다 채우면 열린다
     LADDER = {2: dict(cert=1, lv=7, insp=10, dex=7, trust=500),
-              3: dict(cert=2, lv=9, insp=16, dex=11, trust=1500),
-              4: dict(cert=2, lv=12, insp=24, dex=15, trust=2500),
+              3: dict(cert=2, lv=10, insp=16, dex=11, trust=2300),
+              4: dict(cert=2, lv=13, insp=24, dex=15, trust=4000),
               5: dict(cert=3, lv=14, insp=40, dex=20, trust=5800)}
     TNAME = {2: '대리', 3: '과장', 4: '차장', 5: '부장'}
     for idx in sorted(LADDER):
@@ -514,10 +515,10 @@ def main():
     check(ctx.eval("CAREER_OFFERS.filter(function(o){return o.id === 'scout_refinery';})[0].cond(state)") is True,
           "대리 요건 충족 → 정유사 스카우트 제안 도착(직급 1단계 상승은 승진심사 면제 보상)")
     # scout_global_chem: 과장(corp 3) → 차장. 차장 요건 미달이면 없음
-    ctx.eval("reset({day:20, certIdx:2, level:12, trust:2000, inspectionsDone:24, corpRankIdx:3, stamina:120}); state.dex = {a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,m:1,n:1,o:1};")
+    ctx.eval("reset({day:20, certIdx:2, level:13, trust:3500, inspectionsDone:24, corpRankIdx:3, stamina:120}); state.dex = {a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,m:1,n:1,o:1};")
     check(ctx.eval("CAREER_OFFERS.filter(function(o){return o.id === 'scout_global_chem';})[0].cond(state)") is False,
-          "과장 · 차장 요건 미달(신뢰도 2,000/2,500) → 글로벌 화학기업 제안 없음")
-    ctx.eval("state.trust = 2500;")
+          "과장 · 차장 요건 미달(신뢰도 3,500/4,000) → 글로벌 화학기업 제안 없음")
+    ctx.eval("state.trust = 4000;")
     check(ctx.eval("CAREER_OFFERS.filter(function(o){return o.id === 'scout_global_chem';})[0].cond(state)") is True,
           "차장 요건 충족 → 글로벌 화학기업 제안 도착")
     # scout_semicon_cso: 부장(corp 5) → CSO. CSO 요건(점검 100·도감 28·기술사·신뢰도 10,000) 미달이면 없음
