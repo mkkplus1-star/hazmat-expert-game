@@ -6,12 +6,13 @@
 //   발급 전에는 비워 둔다 — 값이 없으면 게임이 캠페인 후원 버튼을 숨기고 광고를 요청하지 않는다.
 import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
 
-// 지면 ID — 발급되면 이 값만 채운다. (예: { exp: "....", stamina: "....", money: "...." })
+// 지면 ID — ONEconsole > 앱 수익화 > 인앱 광고 에서 발급된 상용 ID (2026-12-14 발급분).
+// 리워드 지면 1개를 EXP·체력·지원금 3버튼이 공용으로 쓴다(시청 1회 = 노출 1회).
 const PLACEMENTS = {
-  exp: "",
-  stamina: "",
-  money: "",
-  interstitial: ""
+  exp: "xEKY2-SB2N-HLYJ-R4DH",
+  stamina: "xEKY2-SB2N-HLYJ-R4DH",
+  money: "xEKY2-SB2N-HLYJ-R4DH",
+  interstitial: "xMDMU-ERF4-L774-GHBW"
 };
 
 const sdk = createSDK();

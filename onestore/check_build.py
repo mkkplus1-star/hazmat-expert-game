@@ -73,6 +73,33 @@ async def main():
         await page.screenshot(path=OUT + "-boot.png")
         await page.screenshot(path=OUT + "-boot-full.png", full_page=True)
 
+        # SSV 없이 동작하는지 — 가짜 브리지로 보상 흐름만 검사(앱 웹뷰 밖에서는 실제 SDK가 응답하지 않음)
+        flow = {}
+        try:
+            flow = await page.evaluate(
+                """async () => {
+                    const real = window.__ONESTORE_ADS__;
+                    const mk = (shown) => ({
+                        placements: real.placements,
+                        isSupported: () => true,
+                        showRewarded: async () => ({ status: shown, reason: shown === 'rewarded' ? '' : 'user_canceled' }),
+                        showInterstitial: async () => ({ status: 'shown' }),
+                        getRewardStatus: async () => ({ status: 'received' })
+                    });
+                    const out = {};
+                    try {
+                        window.__ONESTORE_ADS__ = mk('rewarded');
+                        out.rewarded = await AdBridge.showRewarded('exp');
+                        window.__ONESTORE_ADS__ = mk('dismissed');
+                        out.dismissed = await AdBridge.showRewarded('money');
+                        window.__ONESTORE_ADS__ = real;
+                    } catch (e) { out.error = String(e); }
+                    return out;
+                }"""
+            )
+        except Exception as e:
+            flow = {"error": str(e)}
+
         # '장비·투자' 모달: 안전기금 기부(25만 원)·고액 출연(250만 원)이 이 안에 있는지
         gear = {}
         try:
@@ -123,9 +150,39 @@ async def main():
 
         await browser.close()
 
+    EXPECT = {
+        "exp": "xEKY2-SB2N-HLYJ-R4DH",
+        "stamina": "xEKY2-SB2N-HLYJ-R4DH",
+        "money": "xEKY2-SB2N-HLYJ-R4DH",
+        "interstitial": "xMDMU-ERF4-L774-GHBW",
+    }
+    checks = [
+        ("원스토어 빌드 플래그", boot.get("buildFlag") is True),
+        ("one-bridge 로드", boot.get("bridgeScript") is True),
+        ("지면 ID 4종 주입", (boot.get("bridge") or {}).get("placements") == EXPECT, (boot.get("bridge") or {}).get("placements")),
+        ("배너 자리 숨김", boot.get("adTopVisible") is False and boot.get("adBottomVisible") is False),
+        ("캠페인 후원 3버튼 노출(지면 반영)", boot.get("adButtonsHidden") is False,
+         [(b.get("text"), b.get("visible")) for b in (boot.get("adButtons") or [])]),
+        ("지면 대기 안내 미표시", boot.get("noteShown") is False),
+        ("광고 SDK 호스트 접속(h5sdk.onestore.net)", "h5sdk.onestore.net" in (boot.get("resourceHosts") or [])),
+        ("가짜 브리지: 시청 완료 → 보상 지급(ok)", (flow.get("rewarded") or {}).get("ok") is True, flow.get("rewarded")),
+        ("가짜 브리지: 중도 이탈 → 보상 거부", (flow.get("dismissed") or {}).get("ok") is False, flow.get("dismissed")),
+        ("외부 광고 요청 0건", len(ad_requests) == 0, ad_requests),
+        ("콘솔 에러 0건", len([c for c in console if c.startswith("error")]) == 0),
+        ("페이지 예외 0건", len(errors) == 0, errors[:3]),
+        ("게임 진행(현장 순찰 진입)", bool(played.get("buttons"))),
+        ("안전기금 기부(모달) 유지", gear.get("donateVisible") is True),
+    ]
+    for name, ok, *rest in checks:
+        print(("OK   " if ok else "FAIL ") + name + ((" — " + str(rest[0])) if rest else ""))
+    passed = sum(1 for c in checks if c[1])
+    print("\n결과: %d / %d 통과" % (passed, len(checks)))
+
     result = {
         "url": URL,
         "boot": boot,
+        "flow": flow,
+        "checks": [{"name": c[0], "ok": c[1], "detail": (c[2] if len(c) > 2 else "")} for c in checks],
         "gear": gear,
         "patrol": played,
         "pageerrors": errors,
@@ -136,6 +193,7 @@ async def main():
         "screenshots": [OUT + "-boot.png", OUT + "-boot-full.png", OUT + "-gear.png", OUT + "-patrol.png"],
     }
     print(json.dumps(result, ensure_ascii=False, indent=1))
+    sys.exit(0 if passed == len(checks) else 1)
 
 
 asyncio.run(main())

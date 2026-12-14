@@ -305,7 +305,7 @@ if html.count(badge_old) != 1:
     sys.exit("후원 카드 배지 앵커를 찾지 못했습니다")
 html = html.replace(
     badge_old,
-    "            const adBadgeText = adsLimited ? '원스토어 · 광고 준비 중' : (adConfigured() ? '광고 연결됨' : '광고 자리(승인 전)');\n"
+    "            const adBadgeText = adsLimited ? '원스토어 · 광고 준비 중' : ((AD_CONFIG.mode === 'onestore') ? '원스토어 · 리워드 광고' : (adConfigured() ? '광고 연결됨' : '광고 자리(승인 전)'));\n"
     "            const adNote = adsLimited ? '<div class=\"col-span-3 text-[11px] text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2\">원스토어 리워드 광고 지면을 준비하고 있습니다. 지금은 캠페인 후원 없이 플레이합니다.</div>' : '';",
     1,
 )
