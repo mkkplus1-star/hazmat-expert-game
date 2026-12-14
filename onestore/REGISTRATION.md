@@ -17,7 +17,7 @@
 | 연령등급 | **MS 스토어 IARC 인증서 `9be63b1f-a8e8-83c3-8c90-3fd77a8dc6fb`** 등록 → **GRAC 전체이용가** (ESRB E, IARC 3+) |
 | 검증 | **2026-12-13 06:35:33 요청 → 06:35:38 승인** (배포 옵션 `직접 적용`, 참고사항 300자) |
 | 판매 상태 | **판매중** — 2026-12-13 **06:44:34** 전환(사용자 승인 06:42:34). 상태변경 히스토리 `06:44:34 판매중 ← 06:35:38 판매대기`. 증빙 `evidence/onestore-hazmat-selling-2026-12-13.png` |
-| 인앱 광고 지면 | **발급·반영 완료 (2026-12-14 21:5x)** — 전면 `xMDMU-ERF4-L774-GHBW` · 리워드 `xEKY2-SB2N-HLYJ-R4DH`(리워드 지면 1개를 EXP·체력·지원금 3버튼 공용). `one-bridge.js` PLACEMENTS 반영 → `build.py` 재빌드 → 커밋 `f3801e4`·`9ba1bee` → 라이브 검증 14/14 |
+| 인앱 광고 지면 | **발급·반영·노출 타이밍 적용 완료 (2026-12-14)** — 전면 `xMDMU-ERF4-L774-GHBW` · 리워드 `xEKY2-SB2N-HLYJ-R4DH`(리워드 지면 1개를 EXP·체력·지원금 3버튼 공용). `one-bridge.js` PLACEMENTS 반영 → `build.py` 재빌드 → 커밋 `f3801e4`·`9ba1bee`·`4defffd`(전면 타이밍)·`dbe3671`(리워드 즉시 지급) → **라이브 검증 26/26** |
 
 상태 흐름: `등록중` → (검증요청) `검증중` → (5초 뒤 승인) `판매대기` → (상태 버튼) `판매중`.
 
@@ -43,11 +43,13 @@
 - `shoot.py` — 스토어 스크린샷 촬영(430×764 → 720×1280).
 - 재생성: `python3 onestore/build.py`
 
-### 지면 ID 반영 후 검증 (2026-12-14 21:5x, 라이브 `https://mkkplus1-star.github.io/hazmat-expert-game/onestore/`)
+### 지면 ID 반영 후 검증 (2026-12-14, 라이브 `https://mkkplus1-star.github.io/hazmat-expert-game/onestore/`)
 
-`check_build.py` **14/14 통과**. `PLACEMENTS = {exp/stamina/money: xEKY2-SB2N-HLYJ-R4DH, interstitial: xMDMU-ERF4-L774-GHBW}`, `adsLimited` 해제 → 캠페인 시청 3버튼(EXP +25 · 체력 +20 · 지원금 +20,000원) 노출, 지면 대기 안내 문구·`.sponsor-ad-btn` 숨김 스타일 미적용, 외부 광고 요청 0·콘솔 에러 0·pageerror 0, 순찰 진입 정상, `장비·투자` 모달의 안전기금 기부 유지.
+`check_build.py` **26/26 통과**(로컬·라이브). `PLACEMENTS = {exp/stamina/money: xEKY2-SB2N-HLYJ-R4DH, interstitial: xMDMU-ERF4-L774-GHBW}`, `adsLimited` 해제 → 캠페인 시청 3버튼(EXP +25 · 체력 +20 · 지원금 +20,000원) 노출, 지면 대기 안내 문구·`.sponsor-ad-btn` 숨김 스타일 미적용, 외부 광고 요청 0·콘솔 에러 0·pageerror 0, 순찰 진입 정상, `장비·투자` 모달의 안전기금 기부 유지.
 
-가짜 브리지(광고 시청=rewarded, `getRewardStatus`=received)로 **SSV 없이** 보상이 지급되는지 확인: `AdBridge.showRewarded('exp')` → `{ok:true, reason:'rewarded'}`, 광고 중도 이탈(dismissed) → `{ok:false}`. **실제 광고 노출·보상 수신은 원스토어 앱 웹뷰 안에서만 일어나므로 폰에서 1회 확인이 남아 있다.**
+**리워드 즉시 지급(2026-12-14 수정)** — 가짜 브리지(`showRewarded`=rewarded, `getRewardStatus`는 계속 `pending`)에서 `AdBridge.showRewarded('exp')` → **7ms에 `{ok:true, reason:'rewarded'}`**. SSV 콜백 서버가 없는 정적 HTML이라 `getRewardStatusAsync` 폴링을 제거했다(그 폴링이 끝까지 시청한 사용자에게 "보상 확인 지연" 실패를 냈다). 중도 이탈(dismissed) → `{ok:false}` 유지.
+
+**전면광고 노출 규칙(2026-12-14 적용)** — 호출 지점 `nextDay()`(교대마감) 끝, **DAY 3·6·9…(3일 주기)**. 가드: 초반 2일 보호 · 90초 쿨다운 · 로컬 날짜 기준 하루 4회 · 원스토어 빌드+전면 지면 ID가 있을 때만. 검증: DAY 1·2·4·5 무호출 → DAY 3 1회(`xMDMU-ERF4-L774-GHBW`) → 연속 요청 쿨다운 차단 → 91초 경과 후 DAY 6 노출 → 하루 4회 상한 차단 → 지면 없음·SDK 미지원 무요청 → SDK 거부·예외에도 교대마감 정상 → 웹 모드 무노출 → 실제 `nextDay()`로 DAY 3 도달 시 1회 호출. 저장 키 `hazmatMasterInt.v1`. **실제 광고 노출·보상 수신은 원스토어 앱 웹뷰 안에서만 일어나므로 폰에서 1회 확인이 남아 있다.**
 
 ### 이번 검증 결과 (2026-12-13 06:17, 라이브)
 
@@ -78,7 +80,7 @@ adStringsInDom: 0 / ad_requests: [] / pageerrors: [] / console_error_count: 0
 ## 6. 남은 일
 
 1. ~~**판매중 전환(사용자 승인)**~~ — **2026-12-13 06:44:34 완료.**
-2. ~~**지면 ID 발급 → 반영**~~ — **2026-12-14 21:5x 완료**: `one-bridge.js` PLACEMENTS(exp/stamina/money=리워드 `xEKY2-SB2N-HLYJ-R4DH`, interstitial=전면 `xMDMU-ERF4-L774-GHBW`) → `build.py` → 커밋·푸시 → 라이브 14/14. 남은 것: 원스토어 앱에서 실제 광고 노출·보상 1회 확인(광고통계 D-1에서도 확인 가능).
+2. ~~**지면 ID 발급 → 반영**~~ — **2026-12-14 완료**: `one-bridge.js` PLACEMENTS(exp/stamina/money=리워드 `xEKY2-SB2N-HLYJ-R4DH`, interstitial=전면 `xMDMU-ERF4-L774-GHBW`) → `build.py` → 커밋·푸시 → 라이브 **26/26**. 남은 것: 원스토어 앱에서 실제 광고 노출·리워드 보상·전면광고 1회 확인(광고통계 D-1에서도 확인 가능).
 3. **공개 노출 확인** — 웹 스토어 URL로는 확인 불가(Web 상품은 앱 내 원플레이/AI Games 전용). 앱에서 직접 보는 것 말고는 확인 수단이 없다.
 4. 《화학 전공 커리어 키우기》도 같은 절차로 `onestore/` 빌드 + 자산 준비 후 등록(이 문서가 템플릿).
 
