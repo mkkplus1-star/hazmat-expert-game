@@ -78,6 +78,7 @@
                     <span id="hud-risk-badge" class="bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap">공정위험도 10%</span>
                     <span id="hud-debt-badge" class="hidden bg-rose-600 text-white text-[11px] font-black px-2 py-0.5 rounded-md animate-pulse whitespace-nowrap">연체 0/3일</span>
                     <span id="hud-fatigue-badge" class="hidden bg-orange-600 text-white text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap">⚠️ 집중력 저하</span>
+                    <button onclick="openAchievements()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap" title="도전 과제 달성 현황">🏆 업적</button>
                     <button onclick="restartGame()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-black px-2 py-0.5 rounded-md whitespace-nowrap" title="저장 기록을 지우고 처음부터 다시 시작">🔄 처음부터</button>
                 </div>
             </div>
@@ -158,6 +159,11 @@
         <a class="hover:text-slate-300" href="./privacy.html">개인정보처리방침</a>
         <span class="mx-1.5 text-slate-700">·</span>
         <a class="hover:text-slate-300" href="https://mkkplus1-star.github.io/about.html">사이트 소개</a>
+        <div class="pt-0.5">🎮 다른 게임도 해보기:
+            <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/pro-reporter-game/" target="_blank" rel="noopener">프로신고러 키우기</a> ·
+            <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/human-or-ai-game/" target="_blank" rel="noopener">인간인가 AI인가</a> ·
+            <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/chem-career-game/" target="_blank" rel="noopener">화학 전공 커리어 키우기</a>
+        </div>
     </nav>
 
     <script>
@@ -681,7 +687,7 @@
         }
         function continueGame(){
             _savePaused = false;
-            if(restoreSave()){ renderIdleScreen(); }
+            if(restoreSave()){ renderIdleScreen(); if(_dailyPending){ _dailyPending = false; checkDailyReward(); } }
         }
         // 처음부터 시작: 브라우저 confirm·location.reload에 의존하지 않는다
         // (원스토어 등 웹뷰에서 새로고침이 안 되거나, 그 사이 자동 저장이 삭제한 기록을 되살리는 문제 방지)
@@ -5788,6 +5794,8 @@
             };
 
             const e = endings[type];
+            _lastEnding = { badge: e.badge, title: e.title }; // [공유] 결과 공유용
+            { const _m = loadMeta(); _m.endings = _m.endings || {}; _m.endings[type] = true; saveMeta(_m); } // [업적] 엔딩 수집 기록
             // [스토리] 엔딩 서사 팝업을 먼저 보여주고, 버튼을 누르면 엔딩 화면으로 연결
             queueStoryPopup({
                 badge: e.badge,
@@ -5813,9 +5821,112 @@
                         <div><div class="text-slate-400 text-[10px]">안전 신뢰도</div><div class="font-black text-emerald-300">${state.trust.toLocaleString()}</div></div>
                         <div><div class="text-slate-400 text-[10px]">물질 도감</div><div class="font-black text-purple-300">${Object.keys(state.dex).length}/${HAZMAT_MASTER.length}종</div></div>
                     </div>
+                    <button id="btn-share-ending" onclick="shareEnding()" class="btn-game w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-3 rounded-xl text-sm shadow-lg">📤 결과 공유하기</button>
                     <button onclick="confirmRestart()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">🔄 새 현장 배치받기</button>
                 </div>
             `;
+            }
+        }
+
+
+        /* ================= 일일 보상 · 업적 · 결과 공유 (메타 기록은 저장본과 분리, 구 저장본 호환) ================= */
+        const META_KEY = "hazmatMasterMetaV1"; // 연속 접속·엔딩 수집 기록 (처음부터 시작해도 유지)
+        function loadMeta(){ try{ const m = JSON.parse(localStorage.getItem(META_KEY)); if(m && typeof m === 'object') return Object.assign({ lastDaily:'', streak:0, endings:{} }, m); }catch(e){} return { lastDaily:'', streak:0, endings:{} }; }
+        function saveMeta(m){ try{ localStorage.setItem(META_KEY, JSON.stringify(m)); }catch(e){} }
+        function dateStr(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+        let _dailyPending = false; // 이어하기 선택 전에는 보상을 미뤄 저장본 복원 후 지급
+        function checkDailyReward(){
+            if (state.gameEnded) return;
+            const meta = loadMeta();
+            const today = dateStr(new Date());
+            if (meta.lastDaily === today) return; // 오늘 이미 받음
+            const yesterday = dateStr(new Date(Date.now() - 86400000));
+            meta.streak = (meta.lastDaily === yesterday) ? (meta.streak || 0) + 1 : 1;
+            meta.lastDaily = today;
+            saveMeta(meta);
+            const money = 30000 + Math.min(meta.streak, 7) * 2000; // 소량: 기본 3만 + 연속일 보너스(최대 +1.4만)
+            state.money += money;
+            state.trust += 5;
+            updateHUD(); // 자동 저장 포함
+            addLog(`🎁 <b>[일일 보상]</b> ${meta.streak}일 연속 접속! 자산 +${money.toLocaleString()}원, 안전 신뢰도 +5`, "text-amber-300 font-bold");
+            const overlay = document.createElement('div');
+            overlay.id = 'daily-reward-overlay';
+            overlay.className = 'fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4';
+            overlay.innerHTML = `
+                <div class="w-full max-w-xs bg-slate-900 border border-amber-500/50 rounded-2xl p-5 text-center space-y-3 shadow-2xl">
+                    <div class="text-4xl">🎁</div>
+                    <h3 class="text-base font-black text-white">일일 접속 보상</h3>
+                    <p class="text-xs text-slate-300"><b class="text-amber-300">${meta.streak}일 연속</b> 접속 중입니다.<br>내일도 오면 연속 기록이 이어집니다.</p>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm font-black text-emerald-400">자산 +${money.toLocaleString()}원 · 안전 신뢰도 +5</div>
+                    <button onclick="document.getElementById('daily-reward-overlay').remove()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">받기</button>
+                </div>`;
+            document.body.appendChild(overlay);
+        }
+
+        const ACHIEVEMENTS = [
+            { icon:'🔍', name:'첫 순찰의 발걸음', desc:'현장 점검 누적 10회', cur:() => state.inspectionsDone, target:10 },
+            { icon:'🦺', name:'현장 베테랑', desc:'현장 점검 누적 50회', cur:() => state.inspectionsDone, target:50 },
+            { icon:'🏭', name:'무재해의 수호자', desc:'현장 점검 누적 100회', cur:() => state.inspectionsDone, target:100 },
+            { icon:'📜', name:'첫 자격증', desc:'위험물기능사 취득', cur:() => Math.min(state.certIdx, 1), target:1 },
+            { icon:'👑', name:'기술사의 경지', desc:'화공안전기술사 취득', cur:() => Math.min(state.certIdx, 4), target:4 },
+            { icon:'🧯', name:'과장의 무게', desc:'과장(위험물총괄선임) 승진', cur:() => Math.min(state.corpRankIdx, 3), target:3 },
+            { icon:'💎', name:'승진 신화', desc:'상무 · 최고안전책임자(CSO) 승진', cur:() => Math.min(state.corpRankIdx, 6), target:6 },
+            { icon:'🧪', name:'물질 수집가', desc:'위험물 도감 20종 수집', cur:() => Object.keys(state.dex).length, target:20 },
+            { icon:'📚', name:'도감 완전 정복', desc:'위험물 도감 40종 수집', cur:() => Object.keys(state.dex).length, target:40 },
+            { icon:'🤝', name:'신뢰의 이름', desc:'안전 신뢰도 5,000 달성', cur:() => Math.min(state.trust, 5000), target:5000 },
+            { icon:'🏁', name:'첫 엔딩', desc:'엔딩 1종 수집', cur:() => Object.keys(loadMeta().endings || {}).length, target:1 },
+            { icon:'🌈', name:'엔딩 컬렉터', desc:'엔딩 3종 수집', cur:() => Object.keys(loadMeta().endings || {}).length, target:3 }
+        ];
+        function openAchievements(){
+            closeAchievements();
+            const rows = ACHIEVEMENTS.map(a => {
+                const cur = Math.max(0, a.cur() || 0);
+                const done = cur >= a.target;
+                return `<div class="flex items-center gap-2.5 bg-slate-950 border ${done ? 'border-amber-500/50' : 'border-slate-800'} rounded-xl p-2.5 text-left ${done ? '' : 'opacity-60'}">
+                    <div class="text-xl shrink-0">${done ? a.icon : '🔒'}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs font-black ${done ? 'text-amber-300' : 'text-slate-300'}">${a.name}</div>
+                        <div class="text-[11px] text-slate-400">${a.desc}</div>
+                    </div>
+                    <div class="text-[11px] font-black ${done ? 'text-emerald-400' : 'text-slate-400'} whitespace-nowrap">${done ? '달성 ✓' : cur.toLocaleString() + ' / ' + a.target.toLocaleString()}</div>
+                </div>`;
+            }).join('');
+            const doneCount = ACHIEVEMENTS.filter(a => (a.cur() || 0) >= a.target).length;
+            const overlay = document.createElement('div');
+            overlay.id = 'achievements-overlay';
+            overlay.className = 'fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4';
+            overlay.onclick = function(ev){ if (ev.target === overlay) closeAchievements(); };
+            overlay.innerHTML = `
+                <div class="w-full max-w-md max-h-[85vh] overflow-y-auto custom-scroll bg-slate-900 border border-amber-500/50 rounded-2xl p-5 space-y-3 shadow-2xl">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-black text-white">🏆 업적 <span class="text-amber-300 text-sm">${doneCount} / ${ACHIEVEMENTS.length}</span></h3>
+                        <button onclick="closeAchievements()" class="text-xs text-slate-400 hover:text-white font-bold">✕ 닫기</button>
+                    </div>
+                    <div class="space-y-2">${rows}</div>
+                </div>`;
+            document.body.appendChild(overlay);
+        }
+        function closeAchievements(){ const o = document.getElementById('achievements-overlay'); if (o) o.remove(); }
+
+        let _lastEnding = null; // 공유용 마지막 엔딩 정보
+        async function shareEnding(){
+            const e = _lastEnding || {};
+            const url = 'https://mkkplus1-star.github.io/hazmat-expert-game/';
+            const text = `🦺 위험물 전문가 키우기: 현장 안전지킴이\n${e.badge || '엔딩'} — ${e.title || ''}\n최종 안전 신뢰도 ${state.trust.toLocaleString()} · 물질 도감 ${Object.keys(state.dex).length}종 수집\n${url}`;
+            const btn = document.getElementById('btn-share-ending');
+            const done = (msg) => { if (btn) { const old = btn.textContent; btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 2000); } };
+            if (navigator.share) {
+                try { await navigator.share({ title: '위험물 전문가 키우기', text: text, url: url }); return; }
+                catch(err){ if (err && err.name === 'AbortError') return; }
+            }
+            try { await navigator.clipboard.writeText(text); done('✅ 복사됐습니다! 붙여넣어 공유하세요'); }
+            catch(err){
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); done('✅ 복사됐습니다! 붙여넣어 공유하세요'); }
+                catch(e2){ done('복사에 실패했습니다'); }
+                ta.remove();
             }
         }
 
@@ -5823,11 +5934,13 @@
             AdBridge.init(); // 배너 광고 자리 렌더링(승인 전에는 안내 플레이스홀더)
             if(hasSave()){
                 _savePaused = true; // 이어하기를 고르기 전에는 자동 저장이 기존 기록을 덮지 않도록
+                _dailyPending = true; // [일일 보상] 이어하기 후 지급
                 showStartScreen();
             } else {
                 addLog("🦺 <b><위험물 전문가 키우기: 현장 안전지킴이></b> 시작! 만 22세 무자격 수습으로 시작해 화공안전기술사와 행정안전부 장관까지 성장하세요.", "text-amber-300 font-bold");
                 renderIdleScreen();
                 showStoryPrologue(); // [스토리] 처음 시작할 때만 프롤로그 표시 (이어하기 시에는 뜨지 않음)
+                checkDailyReward(); // [일일 보상] 매일 첫 접속 1회
             }
         };
     </script>
