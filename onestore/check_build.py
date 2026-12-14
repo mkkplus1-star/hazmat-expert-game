@@ -107,12 +107,14 @@ async def main():
                         isSupported: () => true,
                         showRewarded: async () => ({ status: shown, reason: shown === 'rewarded' ? '' : 'user_canceled' }),
                         showInterstitial: async () => ({ status: 'shown' }),
-                        getRewardStatus: async () => ({ status: 'received' })
+                        getRewardStatus: async () => ({ status: 'pending' })   // SSV 콜백 서버가 없는 정적 웹 — 영영 received 가 아니다
                     });
                     const out = {};
                     try {
                         window.__ONESTORE_ADS__ = mk('rewarded');
+                        const t0 = Date.now();
                         out.rewarded = await AdBridge.showRewarded('exp');
+                        out.ms = Date.now() - t0;
                         window.__ONESTORE_ADS__ = mk('dismissed');
                         out.dismissed = await AdBridge.showRewarded('money');
                         window.__ONESTORE_ADS__ = real;
@@ -284,6 +286,9 @@ async def main():
         ("지면 대기 안내 미표시", boot.get("noteShown") is False),
         ("광고 SDK 호스트 접속(h5sdk.onestore.net)", "h5sdk.onestore.net" in (boot.get("resourceHosts") or [])),
         ("가짜 브리지: 시청 완료 → 보상 지급(ok)", (flow.get("rewarded") or {}).get("ok") is True, flow.get("rewarded")),
+        ("가짜 브리지: SSV 없이 지연 없이 지급(<3s)",
+         (flow.get("rewarded") or {}).get("reason") == "rewarded" and (flow.get("ms") if flow.get("ms") is not None else 99999) < 3000,
+         {"reason": (flow.get("rewarded") or {}).get("reason"), "ms": flow.get("ms")}),
         ("가짜 브리지: 중도 이탈 → 보상 거부", (flow.get("dismissed") or {}).get("ok") is False, flow.get("dismissed")),
         ("외부 광고 요청 0건", len(ad_requests) == 0, ad_requests),
         ("콘솔 에러 0건", len([c for c in console if c.startswith("error")]) == 0),
