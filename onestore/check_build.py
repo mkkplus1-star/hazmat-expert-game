@@ -44,6 +44,22 @@ async def main():
         await page.goto(URL, wait_until="load", timeout=60000)
         await page.wait_for_timeout(5000)
 
+        # 스토리 팝업(프롤로그·마일스톤)이 떠 있으면 모두 닫는다 — 광고 카드·순찰 클릭을 가로막는다
+        for _ in range(12):
+            closed = await page.evaluate(
+                """() => {
+                    const el = document.getElementById('story-modal') || document.getElementById('story-popup-overlay');
+                    if (!el) return false;
+                    const btn = [...el.querySelectorAll('button')].find(b => /closeStoryPopup/.test(b.getAttribute('onclick') || ''));
+                    if (!btn) return false;
+                    btn.click();
+                    return true;
+                }"""
+            )
+            if not closed:
+                break
+            await page.wait_for_timeout(250)
+
         boot = await page.evaluate(
             """() => {
                 const vis = (el) => { if (!el) return null; const s = getComputedStyle(el); return !(s.display === 'none' || s.visibility === 'hidden'); };
