@@ -117,6 +117,80 @@ ONESTORE_ADS = '''            // ---------- 원스토어 H5 Game SDK (리워드)
             }
             function isLimited() { return adsLimited; }
 
+            // ---------- 원스토어 전면(인터스티셜) 광고 — 노출 타이밍 가드 ----------
+            // 노출 시점은 게임 흐름이 정한다(교대마감 DAY 3·6·9…). 아래 가드가 한 번 더 막는다.
+            //   · 원스토어 빌드 + 전면 지면 ID가 있을 때만 — 웹판은 요청 자체를 하지 않는다
+            //   · 초반 보호: 첫 2일(DAY 2 이하)은 부르지 않는다
+            //   · 90초 쿨다운 · 로컬 날짜 기준 하루 4회 상한
+            //   · SDK 미지원/에러/타임아웃은 게임 진행에 영향이 없다(비차단)
+            const INT_GATE = { earlyDay: 3, minGapMs: 90000, dailyCap: 4, key: 'hazmatMasterInt.v1' };
+            const intMem = { last: 0, date: '', count: 0 };   // localStorage가 막힌 웹뷰에서 쓰는 세션 기억
+
+            function intLoad() {
+                let raw = null, usable = false;
+                try { raw = localStorage.getItem(INT_GATE.key); usable = true; } catch (e) { usable = false; }
+                let st = null;
+                if (usable && raw) { try { st = JSON.parse(raw); } catch (e) { st = null; } }
+                if (!usable) st = intMem;   // localStorage 자체가 막힌 웹뷰에서만 세션 기억을 쓴다
+                if (!st || typeof st !== 'object') st = { last: 0, date: '', count: 0 };
+                return {
+                    last: Number(st.last) || 0,
+                    date: typeof st.date === 'string' ? st.date : '',
+                    count: Number(st.count) || 0
+                };
+            }
+            function intSave(st) {
+                intMem.last = st.last; intMem.date = st.date; intMem.count = st.count;
+                try { localStorage.setItem(INT_GATE.key, JSON.stringify(st)); } catch (e) {}
+            }
+            function intDayKey() {
+                const d = new Date();
+                return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+            }
+
+            function interstitialCan() {
+                try {
+                    if (!isOnestore()) return false;                                    // 원스토어 빌드에서만
+                    const b = window.__ONESTORE_ADS__;
+                    if (!b || typeof b.showInterstitial !== 'function') return false;     // SDK 미탑재
+                    if (b.isSupported && !b.isSupported('interstitial')) return false;    // 미지원 → 조용히 넘어간다
+                    if (!onestorePlacement('interstitial')) return false;                // 지면 ID 없으면 요청하지 않는다
+                    const st = intLoad();
+                    if (st.date !== intDayKey()) st.count = 0;                           // 로컬 날짜가 바뀌면 일일 상한 초기화
+                    if (st.count >= INT_GATE.dailyCap) return false;
+                    if (Date.now() - st.last < INT_GATE.minGapMs) return false;          // 쿨다운
+                    return true;
+                } catch (e) { return false; }
+            }
+
+            function interstitialShow(tag) {
+                try {
+                    if (!interstitialCan()) return false;
+                    const st = intLoad();
+                    const today = intDayKey();
+                    if (st.date !== today) st.count = 0;
+                    st.date = today;
+                    st.last = Date.now();
+                    st.count += 1;
+                    intSave(st);   // 요청 전에 기록 — 응답이 없어도 쿨다운·상한이 지켜진다
+                    const b = window.__ONESTORE_ADS__;
+                    const p = b.showInterstitial({ placementId: onestorePlacement('interstitial'), tag: tag || 'turn' });
+                    if (p && typeof p.catch === 'function') p.catch(function () {});      // 실패·타임아웃은 게임에 전달하지 않는다
+                    gtagEvent('ad_impression', { reward_type: 'interstitial', env: 'onestore' });
+                    return true;
+                } catch (e) { return false; }   // 광고가 안 떠도 교대마감은 그대로 끝난 상태로 진행
+            }
+
+            // 교대마감 3일 주기 — DAY 3·6·9… 에만 요청한다(첫 2일은 면제).
+            function interstitialOnDayEnd(day) {
+                try {
+                    const d = Math.floor(Number(day));
+                    if (!isFinite(d) || d < INT_GATE.earlyDay) return false;
+                    if (d % 3 !== 0) return false;
+                    return interstitialShow('day' + d);
+                } catch (e) { return false; }
+            }
+
 '''
 
 INIT_OLD = """            function init() {
@@ -289,7 +363,30 @@ html = html.replace(SHOW_OLD, SHOW_NEW, 1)
 ret_old = "            return { init, showRewarded };"
 if html.count(ret_old) != 1:
     sys.exit("AdBridge return 앵커를 찾지 못했습니다")
-html = html.replace(ret_old, "            return { init, showRewarded, isLimited, markLimited, isOnestore };", 1)
+html = html.replace(
+    ret_old,
+    "            return { init, showRewarded, isLimited, markLimited, isOnestore,\n                     interstitialCan, interstitialShow, interstitialOnDayEnd };",
+    1,
+)
+
+# 5-b) 교대마감(다음 날 진행) 끝에 전면광고 호출 — 저장·렌더 뒤, 기다리지 않는다
+nextday_old = """            renderIdleScreen();
+        }
+
+        // ==========================================
+        // 8. 9종 멀티 엔딩 & 전용 SVG 일러스트"""
+if html.count(nextday_old) != 1:
+    sys.exit("nextDay 종료 앵커를 찾지 못했습니다")
+html = html.replace(
+    nextday_old,
+    """            renderIdleScreen();
+            AdBridge.interstitialOnDayEnd(state.day);   // 원스토어 전면광고 (DAY 3·6·9… · 가드가 재확인)
+        }
+
+        // ==========================================
+        // 8. 9종 멀티 엔딩 & 전용 SVG 일러스트""",
+    1,
+)
 
 # 6) 외부 광고 로더 본문 제거
 for name, note in EXTERNAL_AD_FUNCS.items():
@@ -381,6 +478,8 @@ checks = [
     ("one-bridge 태그", 'src="./one-bridge.js"' in html),
     ("광고 모드 고정", "mode: 'onestore'" in html),
     ("원스토어 지면 배선", "onestorePlacement" in html),
+    ("전면광고 가드", "function interstitialOnDayEnd(day)" in html and "INT_GATE" in html),
+    ("전면광고 호출 지점(교대마감)", "AdBridge.interstitialOnDayEnd(state.day)" in html),
     ("보상 수신 확인", "getRewardStatus" in html),
     ("배너 자리 숨김", "function hideAllAdAreas()" in html),
     ("보상 버튼 숨김", "sponsor-ad-btn" in html),
