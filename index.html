@@ -472,6 +472,7 @@
 
         /* ================= 저장·이어하기 (localStorage, 게임 로직·밸런스·문항과 무관) ================= */
         const SAVE_KEY = "hazmatMasterSaveV1"; // 위험물 전문가 키우기 전용 저장 키 (화학 커리어 게임과 다름)
+        const _initialState = JSON.parse(JSON.stringify(state)); // 처음부터 시작 시 복원할 최초 상태 스냅샷
         let _savePaused = false; // 시작 화면에서 이어하기를 고르기 전에는 자동 저장이 기존 기록을 덮지 않도록
         function saveGame(){
             if(_savePaused || state.gameEnded) return;
@@ -527,11 +528,41 @@
             _savePaused = false;
             if(restoreSave()){ renderIdleScreen(); }
         }
+        // 처음부터 시작: 브라우저 confirm·location.reload에 의존하지 않는다
+        // (원스토어 등 웹뷰에서 새로고침이 안 되거나, 그 사이 자동 저장이 삭제한 기록을 되살리는 문제 방지)
         function restartGame(){
-            if(hasSave() && !confirm("저장된 기록이 삭제되고 처음부터 시작합니다. 계속할까요?")) return;
-            _savePaused = false;
-            clearSave();
-            location.reload();
+            closeRestartModal();
+            const modal = document.createElement('div');
+            modal.id = 'restart-confirm-modal';
+            modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4';
+            modal.innerHTML = `
+                <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 text-center space-y-4 shadow-2xl">
+                    <div class="text-4xl">🔄</div>
+                    <p class="text-sm text-slate-200 font-bold leading-relaxed">저장된 기록이 삭제되고<br>처음부터 시작합니다. 계속할까요?</p>
+                    <div class="flex gap-2">
+                        <button onclick="closeRestartModal()" class="btn-game flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-black py-3 rounded-xl text-sm">취소</button>
+                        <button onclick="confirmRestart()" class="btn-game flex-1 bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm">삭제하고 새로 시작</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+        }
+        function closeRestartModal(){
+            const modal = document.getElementById('restart-confirm-modal');
+            if(modal) modal.remove();
+        }
+        function confirmRestart(){
+            closeRestartModal();
+            _savePaused = true; // 1) 자동 저장부터 막아 삭제한 기록이 되살아나지 않게
+            clearSave();        // 2) 저장 기록 삭제
+            state = JSON.parse(JSON.stringify(_initialState)); // 3) 최초 상태로 초기화
+            if(typeof _sponsorBusy !== 'undefined') _sponsorBusy = false;
+            if(typeof _patrolCostPending !== 'undefined') _patrolCostPending = false;
+            const logBox = document.getElementById('log-box');
+            if(logBox) logBox.innerHTML = '';
+            renderIdleScreen(); // 4) DAY 1 시작 화면 렌더링 (자동 저장 중지 상태라 옛 기록 저장 안 됨)
+            addLog("🦺 <b><위험물 전문가 키우기: 현장 안전지킴이></b> 시작! 만 22세 무자격 수습으로 시작해 화공안전기술사와 행정안전부 장관까지 성장하세요.", "text-amber-300 font-bold");
+            _savePaused = false; // 5) 그 뒤에야 자동 저장 재개
+            saveGame();          // 새 게임(DAY 1) 상태로 저장
         }
         function showStartScreen(){
             const s = loadSaveData().state;
@@ -5595,7 +5626,7 @@
                         <div><div class="text-slate-400 text-[10px]">안전 신뢰도</div><div class="font-black text-emerald-300">${state.trust.toLocaleString()}</div></div>
                         <div><div class="text-slate-400 text-[10px]">물질 도감</div><div class="font-black text-purple-300">${Object.keys(state.dex).length}/${HAZMAT_MASTER.length}종</div></div>
                     </div>
-                    <button onclick="location.reload()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">🔄 새 현장 배치받기</button>
+                    <button onclick="confirmRestart()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">🔄 새 현장 배치받기</button>
                 </div>
             `;
         }

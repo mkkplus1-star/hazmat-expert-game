@@ -32,6 +32,23 @@
 - 진행 상황은 브라우저 localStorage에만 저장되며 서버로 전송되지 않습니다.
 - 목표 밸런스: 최고 엔딩(LEGEND TRUE ENDING)이 은퇴 직전(DAY 85~87, 만 65세)에 간신히 도달하는 수준.
 
+## 처음부터 시작(restartGame) 개선 — 새로고침 의존 제거 (2026-12-14)
+
+원스토어 Web 뷰·앱 웹뷰에서 `location.reload()`가 먹지 않거나, 그 사이 자동 저장이 삭제한 기록을 되살리는 문제를 없앴습니다.
+
+- `restartGame()` — 브라우저 `confirm()` 대신 게임 안 모달(`#restart-confirm-modal`)로 확인. '취소' / '삭제하고 새로 시작' 두 버튼.
+- `confirmRestart()` — 순서를 지켜 초기화합니다.
+  1. `_savePaused = true` (자동 저장 먼저 차단 — 삭제한 기록이 다시 저장되는 일 방지)
+  2. `clearSave()` 로 저장 삭제
+  3. `state = JSON.parse(JSON.stringify(_initialState))` — 로드 시점에 떠 둔 최초 상태 스냅샷으로 복원
+  4. `renderIdleScreen()` 로 DAY 1 대기실 즉시 렌더 (로그창 비우고 시작 로그 한 줄)
+  5. `_savePaused = false` → `saveGame()` 으로 새 DAY 1 상태 저장
+- 엔딩 화면의 `🔄 새 현장 배치받기` 버튼도 `location.reload()` 대신 `confirmRestart()`를 호출합니다.
+- 검증: `python3 validate_pools.py` **56개** · `python3 test_aging_chief.py` **262개** 통과 · `python3 onestore/build.py` 12항목 OK ·
+  `onestore/check_build.py`(외부 광고 요청 0 · 콘솔 에러 0 · 순찰 진입 정상) ·
+  `check_restart.py`(웹 11/11 · 원스토어 빌드 11/11 — 모달 표시, 브라우저 confirm 미사용, 취소 시 기록 유지, 새로고침 없이 DAY 1 복원(40,000원·신뢰도 0·체력 100), 저장본에서 옛 기록 제거, 엔딩 버튼 `confirmRestart` 호출).
+  증빙(로컬 보관, `evidence/`는 저장소 제외): `evidence/restart.json` · `evidence/restart-onestore.json` · `evidence/restart-day1.png` · `evidence/restart-onestore-day1.png`
+
 ## 최종 확정 — 과장 Lv.9 · 부장 신뢰도 6,500 (2026-12-14)
 
 사용자 지시 **"과장 minLevel 10 → 9, 부장 minTrust 5,800 → 6,500, 나머지 직급은 유지"**를 그대로 반영했습니다. 직전 상향에서 올렸던 과장 레벨을 한 칸 되돌리고(Lv.10 → 9, 신뢰도 2,300은 유지), 부장 신뢰도만 차장(4,000)과 CSO(10,000) 사이로 올렸습니다.
