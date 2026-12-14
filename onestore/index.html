@@ -1045,12 +1045,12 @@
             function isLimited() { return adsLimited; }
 
             // ---------- 원스토어 전면(인터스티셜) 광고 — 노출 타이밍 가드 ----------
-            // 노출 시점은 게임 흐름이 정한다(교대마감 DAY 3·6·9…). 아래 가드가 한 번 더 막는다.
+            // 노출 시점은 게임 흐름이 정한다(교대마감 DAY 5·10·15…). 아래 가드가 한 번 더 막는다.
             //   · 원스토어 빌드 + 전면 지면 ID가 있을 때만 — 웹판은 요청 자체를 하지 않는다
-            //   · 초반 보호: 첫 2일(DAY 2 이하)은 부르지 않는다
-            //   · 90초 쿨다운 · 로컬 날짜 기준 하루 4회 상한
+            //   · 초반 보호: 첫 4일(DAY 4 이하)은 부르지 않는다
+            //   · 180초(3분) 쿨다운 · 로컬 날짜 기준 하루 3회 상한
             //   · SDK 미지원/에러/타임아웃은 게임 진행에 영향이 없다(비차단)
-            const INT_GATE = { earlyDay: 3, minGapMs: 90000, dailyCap: 4, key: 'hazmatMasterInt.v1' };
+            const INT_GATE = { earlyDay: 5, stepDay: 5, minGapMs: 180000, dailyCap: 3, key: 'hazmatMasterInt.v1' };
             const intMem = { last: 0, date: '', count: 0 };   // localStorage가 막힌 웹뷰에서 쓰는 세션 기억
 
             function intLoad() {
@@ -1108,12 +1108,12 @@
                 } catch (e) { return false; }   // 광고가 안 떠도 교대마감은 그대로 끝난 상태로 진행
             }
 
-            // 교대마감 3일 주기 — DAY 3·6·9… 에만 요청한다(첫 2일은 면제).
+            // 교대마감 5일 주기 — DAY 5·10·15… 에만 요청한다(첫 4일은 면제).
             function interstitialOnDayEnd(day) {
                 try {
                     const d = Math.floor(Number(day));
                     if (!isFinite(d) || d < INT_GATE.earlyDay) return false;
-                    if (d % 3 !== 0) return false;
+                    if (d % INT_GATE.stepDay !== 0) return false;
                     return interstitialShow('day' + d);
                 } catch (e) { return false; }
             }
@@ -5803,7 +5803,7 @@
             }
 
             renderIdleScreen();
-            AdBridge.interstitialOnDayEnd(state.day);   // 원스토어 전면광고 (DAY 3·6·9… · 가드가 재확인)
+            AdBridge.interstitialOnDayEnd(state.day);   // 원스토어 전면광고 (DAY 5·10·15… · 가드가 재확인)
         }
 
         // ==========================================
