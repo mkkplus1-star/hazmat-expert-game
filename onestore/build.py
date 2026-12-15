@@ -12,6 +12,8 @@
      '장비·투자' 모달 안에 있어 이 빌드에서도 그대로 둔다(광고 지면과 무관).
   5. 원스토어 브리지(one-bridge.js) 태그를 넣고 PWA(매니페스트·서비스워커) 배선을 뺀다.
 - 실행 URL: https://mkkplus1-star.github.io/hazmat-expert-game/onestore/
+- 전면광고: 교대마감 후반부 마일스톤 DAY 62·80(전체 87일의 71%·92%, 만 52세·61세)에만
+  요청한다. 초반·중반에는 부르지 않는다(180초 쿨다운·하루 3회 상한은 안전장치로 유지).
 """
 import os
 import shutil
@@ -107,13 +109,15 @@ ONESTORE_ADS = '''            // ---------- 원스토어 H5 Game SDK (리워드)
             }
             function isLimited() { return adsLimited; }
 
-            // ---------- 원스토어 전면(인터스티셜) 광고 — 노출 타이밍 가드 ----------
-            // 노출 시점은 게임 흐름이 정한다(교대마감 DAY 5·10·15…). 아래 가드가 한 번 더 막는다.
+            // ---------- 원스토어 전면(인터스티셜) 광고 — 후반부 전용 노출 가드 ----------
+            // 2026-12-15 사용자 결정: 전면광고가 길고 닫기 불편해 초반에 뜨면 이탈이 크다 →
+            //   초반·중반에는 절대 띄우지 않고 게임 후반 30% 구간에서 최대 2회뿐 노출한다.
             //   · 원스토어 빌드 + 전면 지면 ID가 있을 때만 — 웹판은 요청 자체를 하지 않는다
-            //   · 초반 보호: 첫 4일(DAY 4 이하)은 부르지 않는다
-            //   · 180초(3분) 쿨다운 · 로컬 날짜 기준 하루 3회 상한
+            //   · 마일스톤: 교대마감 DAY 62(전체 87일의 71% · 만 52세) · DAY 80(92% · 만 61세)
+            //     (만 22세 시작 → 2일에 1살 → 만 65세 은퇴 엔딩 = DAY 87이 끝)
+            //   · 180초(3분) 쿨다운 · 로컬 날짜 기준 하루 3회 상한 — 안전장치로 유지
             //   · SDK 미지원/에러/타임아웃은 게임 진행에 영향이 없다(비차단)
-            const INT_GATE = { earlyDay: 5, stepDay: 5, minGapMs: 180000, dailyCap: 3, key: 'hazmatMasterInt.v1' };
+            const INT_GATE = { milestones: [62, 80], minGapMs: 180000, dailyCap: 3, key: 'hazmatMasterInt.v1' };
             const intMem = { last: 0, date: '', count: 0 };   // localStorage가 막힌 웹뷰에서 쓰는 세션 기억
 
             function intLoad() {
@@ -171,12 +175,12 @@ ONESTORE_ADS = '''            // ---------- 원스토어 H5 Game SDK (리워드)
                 } catch (e) { return false; }   // 광고가 안 떠도 교대마감은 그대로 끝난 상태로 진행
             }
 
-            // 교대마감 5일 주기 — DAY 5·10·15… 에만 요청한다(첫 4일은 면제).
+            // 교대마감 후반부 마일스톤 — DAY 62·80 에만 요청한다(초반·중반은 부르지 않는다).
             function interstitialOnDayEnd(day) {
                 try {
                     const d = Math.floor(Number(day));
-                    if (!isFinite(d) || d < INT_GATE.earlyDay) return false;
-                    if (d % INT_GATE.stepDay !== 0) return false;
+                    if (!isFinite(d)) return false;
+                    if (INT_GATE.milestones.indexOf(d) < 0) return false;
                     return interstitialShow('day' + d);
                 } catch (e) { return false; }
             }
@@ -370,7 +374,7 @@ if html.count(nextday_old) != 1:
 html = html.replace(
     nextday_old,
     """            renderIdleScreen();
-            AdBridge.interstitialOnDayEnd(state.day);   // 원스토어 전면광고 (DAY 5·10·15… · 가드가 재확인)
+            AdBridge.interstitialOnDayEnd(state.day);   // 원스토어 전면광고 (후반부 DAY 62·80 · 가드가 재확인)
         }
 
         // ==========================================
@@ -469,6 +473,7 @@ checks = [
     ("광고 모드 고정", "mode: 'onestore'" in html),
     ("원스토어 지면 배선", "onestorePlacement" in html),
     ("전면광고 가드", "function interstitialOnDayEnd(day)" in html and "INT_GATE" in html),
+    ("전면광고 후반부 마일스톤", "milestones: [62, 80]" in html and "earlyDay" not in html),
     ("전면광고 호출 지점(교대마감)", "AdBridge.interstitialOnDayEnd(state.day)" in html),
     ("보상 즉시 지급(SSV 폴링 없음)", "getRewardStatus(requestId)" not in html),
     ("리워드 호출 경로", "async function onestoreRewarded(type)" in html),

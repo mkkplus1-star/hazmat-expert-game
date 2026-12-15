@@ -51,6 +51,10 @@ async def main():
         await page.goto(URL, wait_until="load", timeout=60000)
         await page.wait_for_timeout(5000)
 
+        # 일일 접속 보상 오버레이(2026-12-14 추가)가 떠 있으면 닫는다 — 순찰·장비 버튼 클릭을 가로막는다
+        await page.evaluate("() => { const o = document.getElementById('daily-reward-overlay'); if (o) o.remove(); }")
+        await page.wait_for_timeout(200)
+
         # 스토리 팝업(프롤로그·마일스톤)이 떠 있으면 모두 닫는다 — 광고 카드·순찰 클릭을 가로막는다
         for _ in range(12):
             closed = await page.evaluate(
@@ -174,7 +178,7 @@ async def main():
             played = {"error": str(e)}
 
         # ---------- 원스토어 전면(인터스티셜) 광고 노출 타이밍 ----------
-        # 가짜 브리지(호출 기록)로 5일 주기·초반 보호·180초 쿨다운·일 3회 상한·실패 무영향을 확인한다.
+        # 가짜 브리지(호출 기록)로 후반부 마일스톤(DAY 62·80)·180초 쿨다운·일 3회 상한·실패 무영향을 확인한다.
         ad = {}
         try:
             ad = await page.evaluate(
@@ -202,63 +206,73 @@ async def main():
       };
       const out = { phase: {} };
       try {
-        // A) 초반 보호 + 교대마감 5일 주기
+        // A) 전체 구간 스윕 — DAY 1~87 중 후반부 마일스톤 DAY 62·80 에서만 호출된다
         window.__ONESTORE_ADS__ = mk();
         clearSt();
-        out.phase.day1 = AdBridge.interstitialOnDayEnd(1);
-        out.phase.day2 = AdBridge.interstitialOnDayEnd(2);
-        out.phase.day4 = AdBridge.interstitialOnDayEnd(4);
-        out.phase.day6 = AdBridge.interstitialOnDayEnd(6);
-        out.phase.day9 = AdBridge.interstitialOnDayEnd(9);
-        out.phase.beforeAny = calls.length;
-        out.phase.day5 = AdBridge.interstitialOnDayEnd(5);
-        out.phase.afterDay5 = calls.length;
+        const hits = [];
+        for (let d = 1; d <= 87; d++) {
+          setSt({ date: today, count: 0, last: 0 });   // 쿨다운·상한은 따로 검사 — 여기선 시점만 본다
+          const n = calls.length;
+          if (AdBridge.interstitialOnDayEnd(d) === true && calls.length === n + 1) hits.push(d);
+        }
+        out.phase.hits = hits;
+        out.phase.total = hits.length;
+        out.phase.earlyCalls = hits.filter(d => d < 62).length;
         out.phase.first = calls[0] ? { placementId: calls[0].placementId, tag: calls[0].tag } : null;
-        // B) 180초 쿨다운 — 179초는 막히고 181초 경과 시 노출
-        out.phase.again = AdBridge.interstitialShow('again');
-        out.phase.day10 = AdBridge.interstitialOnDayEnd(10);
-        out.phase.afterCooldown = calls.length;
+        // B) 180초 쿨다운 — 방금 노출 뒤·179초는 막히고 181초에 풀린다
+        clearSt();
+        const b1 = calls.length;
+        setSt({ date: today, count: 0, last: 0 });
+        out.phase.day62 = AdBridge.interstitialOnDayEnd(62);
+        out.phase.nAfter62 = calls.length - b1;
+        out.phase.again = AdBridge.interstitialOnDayEnd(80);
         setSt({ date: today, count: 1, last: Date.now() - 179000 });
-        out.phase.beforeGap = AdBridge.interstitialOnDayEnd(10);
+        out.phase.beforeGap = AdBridge.interstitialOnDayEnd(80);
+        out.phase.nAfterCooldown = calls.length - b1;
         setSt({ date: today, count: 1, last: Date.now() - 181000 });
-        out.phase.day10b = AdBridge.interstitialOnDayEnd(10);
-        out.phase.afterElapsed = calls.length;
+        out.phase.day80 = AdBridge.interstitialOnDayEnd(80);
+        out.phase.nAfter80 = calls.length - b1;
         // C) 로컬 날짜 하루 3회 상한 — 3번째는 허용, 4번째는 차단
+        const b2 = calls.length;
         setSt({ date: today, count: 2, last: Date.now() - 200000 });
-        out.phase.thirdOk = AdBridge.interstitialOnDayEnd(15);
-        out.phase.afterThird = calls.length;
+        out.phase.thirdOk = AdBridge.interstitialShow('third');
         setSt({ date: today, count: 3, last: Date.now() - 200000 });
         out.phase.capped = AdBridge.interstitialShow('capped');
-        out.phase.afterCap = calls.length;
-        // E) 전면 지면 ID 없음 / F) SDK 미지원 → 요청하지 않는다
+        out.phase.nCap = calls.length - b2;
+        // D) 전면 지면 ID 없음 / SDK 미지원 → 요청하지 않는다
         clearSt();
         window.__ONESTORE_ADS__ = mk({ placements: { interstitial: '' } });
-        out.phase.noPlacement = AdBridge.interstitialShow('noplace');
+        out.phase.noPlacement = AdBridge.interstitialOnDayEnd(62);
         window.__ONESTORE_ADS__ = mk({ supported: false });
-        out.phase.unsupported = AdBridge.interstitialShow('unsupported');
-        // G) SDK 거부·예외 — 요청해도 진행은 그대로
+        out.phase.unsupported = AdBridge.interstitialOnDayEnd(62);
+        // E) SDK 거부·예외 — 요청해도 진행은 그대로
         clearSt();
         window.__ONESTORE_ADS__ = mk({ fail: true });
-        out.phase.failRequested = AdBridge.interstitialOnDayEnd(15);
+        out.phase.failRequested = AdBridge.interstitialOnDayEnd(62);
         clearSt();
         window.__ONESTORE_ADS__ = mk({ throw: true });
-        out.phase.throwRequested = AdBridge.interstitialOnDayEnd(20);
-        // H) 웹 모드에서는 요청하지 않는다
+        out.phase.throwRequested = AdBridge.interstitialOnDayEnd(80);
+        // F) 웹 모드에서는 요청하지 않는다
         clearSt();
         window.__ONESTORE_ADS__ = mk();
         const mode = AD_CONFIG.mode;
         AD_CONFIG.mode = 'web';
-        out.phase.webMode = AdBridge.interstitialShow('web');
+        out.phase.webMode = AdBridge.interstitialOnDayEnd(62);
         AD_CONFIG.mode = mode;
-        // I) 호출 지점 배선 — 교대마감으로 DAY 5 도달 시 1회
+        // G) 호출 지점 배선 — 교대마감 DAY 61→62 는 1회, DAY 60→61 은 0회
         clearSt();
+        window.__ONESTORE_ADS__ = mk();
         const before = calls.length;
         state.money = 999999999;
-        state.day = 4;
+        state.day = 60;
         state.gameEnded = false;
         state.seenOffers = CAREER_OFFERS.map(o => o.id);   // 이직·공직 제안 팝업이 먼저 뜨는 경로 차단
+        state.riskGauge = 0;
         nextDay();
-        out.phase.afterNextDay = {
+        out.phase.at61 = { day: state.day, calls: calls.length - before };
+        state.day = 61;
+        nextDay();
+        out.phase.at62 = {
           day: state.day,
           calls: calls.length - before,
           last: calls[calls.length - 1] || null,
@@ -302,27 +316,31 @@ async def main():
         ("안전기금 기부(모달) 유지", gear.get("donateVisible") is True),
     ]
     ph = (ad or {}).get("phase", {}) or {}
-    nd = ph.get("afterNextDay") or {}
+    n61 = ph.get("at61") or {}
+    n62 = ph.get("at62") or {}
     checks += [
-        ("전면: 초반 4일·비5일 호출 안 함", ph.get("beforeAny") == 0 and ph.get("day1") is False and ph.get("day2") is False
-         and ph.get("day4") is False and ph.get("day6") is False and ph.get("day9") is False,
-         {"day1": ph.get("day1"), "day2": ph.get("day2"), "day4": ph.get("day4"), "day6": ph.get("day6"), "day9": ph.get("day9"), "calls": ph.get("beforeAny")}),
-        ("전면: DAY 5에 1회 호출", ph.get("day5") is True and ph.get("afterDay5") == 1,
-         {"day5": ph.get("day5"), "n": ph.get("afterDay5")}),
+        ("전면: 전체 87일 스윕 — 호출은 DAY 62·80 2회뿐", ph.get("hits") == [62, 80] and ph.get("total") == 2,
+         {"hits": ph.get("hits"), "n": ph.get("total")}),
+        ("전면: 초반부(DAY 1~61) 호출 0회", ph.get("earlyCalls") == 0, ph.get("earlyCalls")),
         ("전면: 지면 ID = xMDMU-ERF4-L774-GHBW", (ph.get("first") or {}).get("placementId") == "xMDMU-ERF4-L774-GHBW", ph.get("first")),
-        ("전면: 180초 쿨다운 차단", ph.get("again") is False and ph.get("day10") is False and ph.get("beforeGap") is False
-         and ph.get("afterCooldown") == 1,
-         {"again": ph.get("again"), "day10": ph.get("day10"), "beforeGap": ph.get("beforeGap"), "n": ph.get("afterCooldown")}),
-        ("전면: 쿨다운 경과 후 DAY 10 노출", ph.get("day10b") is True and ph.get("afterElapsed") == 2, ph.get("afterElapsed")),
-        ("전면: 하루 3회 상한(3번째 허용·4번째 차단)", ph.get("thirdOk") is True and ph.get("afterThird") == 3
-         and ph.get("capped") is False and ph.get("afterCap") == 3,
-         {"thirdOk": ph.get("thirdOk"), "n3": ph.get("afterThird"), "capped": ph.get("capped"), "n4": ph.get("afterCap")}),
+        ("전면: DAY 62 1회 호출", ph.get("day62") is True and ph.get("nAfter62") == 1,
+         {"day62": ph.get("day62"), "n": ph.get("nAfter62")}),
+        ("전면: 180초 쿨다운 차단(즉시·179초)", ph.get("again") is False and ph.get("beforeGap") is False
+         and ph.get("nAfterCooldown") == 1,
+         {"again": ph.get("again"), "beforeGap": ph.get("beforeGap"), "n": ph.get("nAfterCooldown")}),
+        ("전면: 쿨다운 경과 후 DAY 80 노출", ph.get("day80") is True and ph.get("nAfter80") == 2,
+         {"day80": ph.get("day80"), "n": ph.get("nAfter80")}),
+        ("전면: 하루 3회 상한(3번째 허용·4번째 차단)", ph.get("thirdOk") is True and ph.get("capped") is False
+         and ph.get("nCap") == 1,
+         {"thirdOk": ph.get("thirdOk"), "capped": ph.get("capped"), "n": ph.get("nCap")}),
         ("전면: 지면 ID 없으면 요청 안 함", ph.get("noPlacement") is False, ph.get("noPlacement")),
         ("전면: SDK 미지원이면 요청 안 함", ph.get("unsupported") is False, ph.get("unsupported")),
         ("전면: SDK 거부·예외에도 진행", ph.get("failRequested") is True and ph.get("throwRequested") is False,
          {"reject": ph.get("failRequested"), "throw": ph.get("throwRequested")}),
         ("전면: 웹 모드 미노출", ph.get("webMode") is False, ph.get("webMode")),
-        ("전면: 교대마감(DAY 5) 배선 1회", nd.get("day") == 5 and nd.get("calls") == 1, nd),
+        ("전면: 교대마감 배선(DAY 61 무호출 / DAY 62 1회)",
+         n61.get("day") == 61 and n61.get("calls") == 0 and n62.get("day") == 62 and n62.get("calls") == 1,
+         {"at61": n61, "at62": n62}),
     ]
     for name, ok, *rest in checks:
         print(("OK   " if ok else "FAIL ") + name + ((" — " + str(rest[0])) if rest else ""))
