@@ -6,9 +6,10 @@
     <title>위험물 전문가 키우기: 현장 안전지킴이 | 무료 웹게임</title>
     <!-- v5: 공직 명칭(한국소방산업기술원 원장·행정안전부 장관) · 자격시험 실무경력 전용 · 도감 40종 · 문항 303개(순찰 39종·특보 12종·지정수량 56문항·표지 14케이스·자격시험 128문항·승진 54문항) -->
     <!-- v2: 문제 고도화(오답 그럴듯하게) + 문제 풀 확장 + 출근 전 퀴즈 제거·보상 순찰 이관 + 프로신고러 요소(안전 캠페인 후원·안전기금 기부) + P5 완화 적용 -->
-    <meta name="description" content="위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·행정안전부 장관까지 키우는 위험물 안전관리 시뮬레이션 게임. 현장 순찰, 물질도감, 자격시험·공직 도전을 브라우저에서 무료로 플레이.">
+    <meta name="keywords" content="위험물, 위험물기능사, 위험물산업기사, 위험물기능장, 화공안전, 안전관리, 자격증, 시뮬레이션, 키우기, 퀴즈">
+<meta name="description" content="위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·행정안전부 장관까지 키우는 위험물 안전관리 시뮬레이션 게임. 현장 점검 39종, 물질도감 40종, 자격시험·공직 도전을 브라우저에서 무료로 플레이.">
     <meta property="og:title" content="위험물 전문가 키우기: 현장 안전지킴이">
-    <meta property="og:description" content="현장 순찰 → 위험물 판단 → 물질도감 → 자격·승진·공직. 위험물 제1~6류 기출·법령 퀴즈로 키우는 무료 웹게임.">
+    <meta property="og:description" content="현장 점검 39종 → 위험물 판단 → 물질도감 40종 → 자격·승진·공직. 위험물 제1~6류 기출·법령 퀴즈로 키우는 무료 웹게임.">
     <meta property="og:type" content="website">
 <meta property="og:site_name" content="케미테크 웹툴">
 <meta property="og:url" content="https://mkkplus1-star.github.io/hazmat-expert-game/">
@@ -18,6 +19,9 @@
 <meta property="og:image:alt" content="위험물 전문가 키우기: 현장 안전지킴이 — 무료 웹게임">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="위험물 전문가 키우기: 현장 안전지킴이">
+<meta name="twitter:description" content="현장 점검 39종 → 위험물 판단 → 물질도감 40종 → 자격·승진·공직. 위험물 제1~6류 기출·법령 퀴즈로 키우는 무료 웹게임.">
+<meta name="twitter:image" content="https://mkkplus1-star.github.io/hazmat-expert-game/og-image.png">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "위험물 전문가 키우기: 현장 안전지킴이", "url": "https://mkkplus1-star.github.io/hazmat-expert-game/", "description": "위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·행정안전부 장관까지 키우는 위험물 안전관리 시뮬레이션 게임.", "image": "https://mkkplus1-star.github.io/hazmat-expert-game/og-image.png", "inLanguage": "ko-KR", "genre": ["시뮬레이션", "퀴즈"], "applicationCategory": "Game", "operatingSystem": "Web", "playMode": "SinglePlayer", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "publisher": {"@type": "Organization", "name": "케미테크 웹툴", "url": "https://mkkplus1-star.github.io/"}}</script>
     <meta name="theme-color" content="#0f172a">
@@ -88,6 +92,7 @@ body>div.max-w-2xl.flex-col>section:nth-of-type(1){grid-area:side1;display:flex;
 #log-box{flex:1;max-height:none}
 }
 </style>
+<style>/* cross-promo visibility (2026-12-18) */.cross-promo{font-size:13px!important;line-height:2.1!important;padding:12px 8px!important}.cross-promo a{display:inline-block;padding:3px 11px;margin:2px 1px;border:1px solid rgba(148,163,184,.55);border-radius:999px;text-decoration:none!important}</style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
 
@@ -189,11 +194,11 @@ body>div.max-w-2xl.flex-col>section:nth-of-type(1){grid-area:side1;display:flex;
         <a class="hover:text-slate-300" href="./privacy.html">개인정보처리방침</a>
         <span class="mx-1.5 text-slate-700">·</span>
         <a class="hover:text-slate-300" href="https://mkkplus1-star.github.io/about.html">사이트 소개</a>
-        <div class="pt-0.5">🎮 다른 게임도 해보기:
+        <div class="cross-promo">🎮 다른 게임도 해보기<br>
             <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/pro-reporter-game/" target="_blank" rel="noopener">프로신고러 키우기</a> ·
             <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/human-or-ai-game/" target="_blank" rel="noopener">인간인가 AI인가</a> ·
             <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/chem-career-game/" target="_blank" rel="noopener">화학 전공 인생 시뮬레이션</a>
-            · <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/cafe-owner-game/" target="_blank" rel="noopener">카페 사장 키우기</a> · <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/family-legacy-game/" target="_blank" rel="noopener">충신이냐 역적이냐: 700년 가문 키우기</a>
+            · <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/cafe-owner-game/" target="_blank" rel="noopener">카페 사장 키우기</a> · <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/family-legacy-game/" target="_blank" rel="noopener">충신이냐 역적이냐: 700년 가문 키우기</a> · <a class="hover:text-slate-300 underline" href="https://mkkplus1-star.github.io/#games" target="_blank" rel="noopener">웹게임 모음</a>
         </div>
     </nav>
 
