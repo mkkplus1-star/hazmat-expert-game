@@ -7,7 +7,7 @@
     <title>위험물 전문가 키우기: 현장 안전지킴이 | 무료 웹게임</title>
     <!-- v5: 공직 명칭(한국소방산업기술원 원장·행정안전부 장관) · 자격시험 실무경력 전용 · 도감 40종 · 문항 303개(순찰 39종·특보 12종·지정수량 56문항·표지 14케이스·자격시험 128문항·승진 54문항) -->
     <!-- v2: 문제 고도화(오답 그럴듯하게) + 문제 풀 확장 + 출근 전 퀴즈 제거·보상 순찰 이관 + 프로신고러 요소(안전 캠페인 후원·안전기금 기부) + P5 완화 적용 -->
-    <meta name="keywords" content="위험물, 위험물기능사, 위험물산업기사, 위험물기능장, 화공안전, 안전관리, 자격증, 시뮬레이션, 키우기, 퀴즈">
+    <meta name="keywords" content="위험물, 위험물기능사, 위험물산업기사, 위험물기능장, 화공안전, 안전관리, 자격증, 시뮬레이션, 키우기, 퀴즈, 위험물 안전관리자, 위험물 안전관리자 게임, 위험물 전문가 키우기, 화공안전기술사, 무료 웹게임">
 <meta name="description" content="위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·행정안전부 장관까지 키우는 위험물 안전관리 시뮬레이션 게임. 현장 점검 39종, 물질도감 40종, 자격시험·공직 도전을 브라우저에서 무료로 플레이.">
     <meta property="og:title" content="위험물 전문가 키우기: 현장 안전지킴이">
     <meta property="og:description" content="현장 점검 39종 → 위험물 판단 → 물질도감 40종 → 자격·승진·공직. 위험물 제1~6류 기출·법령 퀴즈로 키우는 무료 웹게임.">
@@ -23,7 +23,7 @@
 <meta name="twitter:title" content="위험물 전문가 키우기: 현장 안전지킴이">
 <meta name="twitter:description" content="현장 점검 39종 → 위험물 판단 → 물질도감 40종 → 자격·승진·공직. 위험물 제1~6류 기출·법령 퀴즈로 키우는 무료 웹게임.">
 <meta name="twitter:image" content="https://mkkplus1-star.github.io/hazmat-expert-game/og-image.png">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="noindex,follow">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "위험물 전문가 키우기: 현장 안전지킴이", "url": "https://mkkplus1-star.github.io/hazmat-expert-game/", "description": "위험물 제1~6류 기출·법령 판단을 퀴즈로 풀며 무자격 수습에서 화공안전기술사·행정안전부 장관까지 키우는 위험물 안전관리 시뮬레이션 게임.", "image": "https://mkkplus1-star.github.io/hazmat-expert-game/og-image.png", "inLanguage": "ko-KR", "genre": ["시뮬레이션", "퀴즈"], "applicationCategory": "Game", "operatingSystem": "Web", "playMode": "SinglePlayer", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}, "publisher": {"@type": "Organization", "name": "케미테크 웹툴", "url": "https://mkkplus1-star.github.io/"}}</script>
     <meta name="theme-color" content="#0f172a">
     <link rel="canonical" href="https://mkkplus1-star.github.io/hazmat-expert-game/onestore/">
@@ -6082,6 +6082,7 @@ header button{padding-left:6px!important;padding-right:6px!important}
                         <div><div class="text-slate-400 text-[10px]">물질 도감</div><div class="font-black text-purple-300">${Object.keys(state.dex).length}/${HAZMAT_MASTER.length}종</div></div>
                     </div>
                     <button id="btn-share-ending" onclick="shareEnding()" class="btn-game w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-3 rounded-xl text-sm shadow-lg">📤 결과 공유하기</button>
+                    <button id="btn-share-card" onclick="shareEndingCard()" class="btn-game w-full bg-slate-800 hover:bg-slate-700 border border-emerald-600/60 text-emerald-200 font-black py-2.5 rounded-xl text-sm shadow-lg">🖼️ 결과 카드 저장</button>
                     <button onclick="confirmRestart()" class="btn-game w-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg">🔄 새 현장 배치받기</button>
                 </div>
             `;
@@ -6172,22 +6173,45 @@ header button{padding-left:6px!important;padding-right:6px!important}
         async function shareEnding(){
             const e = _lastEnding || {};
             const url = 'https://mkkplus1-star.github.io/hazmat-expert-game/';
-            const text = `🦺 위험물 전문가 키우기: 현장 안전지킴이\n${e.badge || '엔딩'} — ${e.title || ''}\n최종 안전 신뢰도 ${state.trust.toLocaleString()} · 물질 도감 ${Object.keys(state.dex).length}종 수집\n${url}`;
+            const text = `🦺 위험물 전문가 키우기: 현장 안전지킴이\n${e.badge || '엔딩'} — ${e.title || ''}\n최종 안전 신뢰도 ${state.trust.toLocaleString()} · 물질 도감 ${Object.keys(state.dex).length}종 수집`;
             const btn = document.getElementById('btn-share-ending');
             const done = (msg) => { if (btn) { const old = btn.textContent; btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 2000); } };
             if (navigator.share) {
                 try { await navigator.share({ title: '위험물 전문가 키우기', text: text, url: url }); return; }
                 catch(err){ if (err && err.name === 'AbortError') return; }
             }
-            try { await navigator.clipboard.writeText(text); done('✅ 복사됐습니다! 붙여넣어 공유하세요'); }
+            const full = text + '\n' + url;
+            try { await navigator.clipboard.writeText(full); done('✅ 복사됐습니다! 붙여넣어 공유하세요'); }
             catch(err){
                 const ta = document.createElement('textarea');
-                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                ta.value = full; ta.style.position = 'fixed'; ta.style.opacity = '0';
                 document.body.appendChild(ta); ta.select();
                 try { document.execCommand('copy'); done('✅ 복사됐습니다! 붙여넣어 공유하세요'); }
                 catch(e2){ done('복사에 실패했습니다'); }
                 ta.remove();
             }
+        }
+        async function shareEndingCard(){
+            const e = _lastEnding || {};
+            const url = 'https://mkkplus1-star.github.io/hazmat-expert-game/';
+            const corp = (typeof CORP_RANKS !== 'undefined' && CORP_RANKS[state.corpRankIdx]) || {};
+            const cert = (typeof CERT_LEVELS !== 'undefined' && CERT_LEVELS[state.certIdx]) || {};
+            const c = drawResultCard({
+                accent: '#10b981', badge: '🦺', kicker: '무료 웹게임 · 안전관리 시뮬레이션',
+                gameTitle: '위험물 전문가 키우기: 현장 안전지킴이',
+                label: e.badge || '엔딩', headline: e.title || '현장 안전지킴이',
+                stats: [
+                    ['최종 직급/자격', (corp.title || '-') + ' · ' + (cert.name || '-')],
+                    ['안전 신뢰도', state.trust.toLocaleString()],
+                    ['물질 도감', Object.keys(state.dex).length + '/' + HAZMAT_MASTER.length + '종']
+                ],
+                link: 'mkkplus1-star.github.io/hazmat-expert-game/'
+            });
+            const btn = document.getElementById('btn-share-card');
+            const done = (msg) => { if (btn) { const old = btn.textContent; btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 2200); } };
+            const r = await shareResultCard(c, { fileName: '위험물-전문가-키우기-결과카드.png', gameTitle: '위험물 전문가 키우기', text: `🦺 위험물 전문가 키우기: 현장 안전지킴이\n${e.badge || '엔딩'} — ${e.title || ''}\n최종 안전 신뢰도 ${state.trust.toLocaleString()} · 물질 도감 ${Object.keys(state.dex).length}종 수집`, url: url });
+            if (r && r.canceled) return;
+            done(r && r.ok ? (r.how === 'share' ? '✅ 결과 카드를 공유했어요' : '✅ 결과 카드를 저장했어요') : '카드 저장에 실패했습니다');
         }
 
         window.onload = function () {
@@ -6252,6 +6276,156 @@ document.getElementById('save-transfer-import').addEventListener('click',functio
 })();
 </script>
 <!-- save-transfer:end -->
+<script id="share-card-module">
+/* ===== 결과 공유 카드 (2026-12-20) — Canvas 1080×1350 PNG =====
+   게임 상태는 읽기만 하고 바꾸지 않는다. 브라우저에 Canvas·Blob 이 있으면 동작한다. */
+function _scRound(x, bx, by, bw, bh, r) {
+  x.beginPath();
+  x.moveTo(bx + r, by);
+  x.arcTo(bx + bw, by, bx + bw, by + bh, r);
+  x.arcTo(bx + bw, by + bh, bx, by + bh, r);
+  x.arcTo(bx, by + bh, bx, by, r);
+  x.arcTo(bx, by, bx + bw, by, r);
+  x.closePath();
+}
+function _scHexA(hex, a) {
+  var h = String(hex || '#2f6cf0').replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function _scLighten(hex) {
+  var h = String(hex || '#2f6cf0').replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  function mix(c) { return Math.round(c + (255 - c) * 0.55); }
+  return 'rgb(' + mix(r) + ',' + mix(g) + ',' + mix(b) + ')';
+}
+function _scFont(w, s) {
+  return w + ' ' + s + 'px "Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Nanum Gothic",sans-serif';
+}
+function _scWrap(x, text, size, maxW) {
+  x.font = _scFont(900, size);
+  var out = [], lines = String(text || '').split('\n');
+  for (var li = 0; li < lines.length; li++) {
+    var p = lines[li];
+    if (p === '') { out.push(''); continue; }
+    var line = '';
+    for (var i = 0; i < p.length; i++) {
+      var ch = p[i];
+      if (x.measureText(line + ch).width > maxW && line && !/[)\]!?.,:%;」』】〉》]/.test(ch)) {
+        out.push(line.replace(/\s+$/, ''));
+        line = ch === ' ' ? '' : ch;
+      } else line += ch;
+    }
+    if (line) out.push(line.replace(/\s+$/, ''));
+  }
+  return out;
+}
+function drawResultCard(o) {
+  o = o || {};
+  var W = 1080, H = 1350;
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  var acc = o.accent || '#2f6cf0';
+  var g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a1221'); g.addColorStop(1, '#16223c');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(255,255,255,0.05)'; x.lineWidth = 2;
+  for (var gx = 0; gx < W; gx += 48) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+  for (var gy = 0; gy < H; gy += 48) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+  var rg = x.createRadialGradient(140, 80, 40, 140, 80, 640);
+  rg.addColorStop(0, _scHexA(acc, 0.5)); rg.addColorStop(1, _scHexA(acc, 0));
+  x.fillStyle = rg; x.fillRect(0, 0, W, 900);
+  x.fillStyle = acc; x.fillRect(0, 0, W, 14);
+
+  var pad = 84;
+  x.fillStyle = acc; _scRound(x, pad, 84, 120, 120, 30); x.fill();
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  var badge = String(o.badge || '🎮');
+  x.font = _scFont(900, /[\uac00-\ud7a3]/.test(badge) ? 66 : 62);
+  x.fillText(badge, pad + 60, 84 + 64);
+
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillStyle = '#f7faff'; x.font = _scFont(900, 40);
+  x.fillText(String(o.kicker || '무료 웹게임'), pad + 152, 136);
+  x.fillStyle = '#a6b6cc'; x.font = _scFont(500, 24);
+  x.fillText('CHEMTECH WEBTOOLS · ' + String(o.gameTitle || ''), pad + 152, 182);
+
+  var y = 300;
+  if (o.label) {
+    x.font = _scFont(700, 30);
+    var lw = Math.min(W - pad * 2, x.measureText(String(o.label)).width + 48);
+    x.fillStyle = _scHexA(acc, 0.28); _scRound(x, pad, y - 46, lw, 62, 31); x.fill();
+    x.fillStyle = _scLighten(acc); x.fillText(String(o.label), pad + 24, y - 2);
+    y += 94;
+  }
+  var hs = o.headlineSize || 86, lines = [];
+  for (;;) {
+    lines = _scWrap(x, o.headline || '', hs, W - pad * 2);
+    if ((lines.length <= 3) || hs <= 46) break;
+    hs -= 4;
+  }
+  x.fillStyle = '#ffffff'; x.font = _scFont(900, hs);
+  for (var i = 0; i < Math.min(lines.length, 3); i++) { x.fillText(lines[i], pad, y + hs - 8); y += Math.round(hs * 1.16); }
+  y += 22; x.fillStyle = acc; x.fillRect(pad, y, 110, 10); y += 56;
+
+  var st = (o.stats || []).slice(0, 4);
+  var gap = 22, bw = (W - pad * 2 - gap) / 2, bh = 150;
+  for (var j = 0; j < st.length; j++) {
+    var col = j % 2, row = Math.floor(j / 2);
+    var bx = pad + col * (bw + gap), by = y + row * (bh + gap);
+    x.fillStyle = 'rgba(255,255,255,0.06)'; _scRound(x, bx, by, bw, bh, 26); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,0.10)'; x.lineWidth = 2; _scRound(x, bx, by, bw, bh, 26); x.stroke();
+    x.fillStyle = '#9fb1c9'; x.font = _scFont(500, 27);
+    var k = String(st[j][0]), val = String(st[j][1]);
+    while (x.measureText(k).width > bw - 56 && x.font) { x.font = _scFont(500, parseInt(x.font.match(/(\d+)px/)[1], 10) - 2); }
+    x.fillText(k, bx + 28, by + 52);
+    var vs = 44; x.font = _scFont(900, vs);
+    while (x.measureText(val).width > bw - 56 && vs > 24) { vs -= 2; x.font = _scFont(900, vs); }
+    x.fillStyle = '#f7faff'; x.fillText(val, bx + 28, by + 118);
+  }
+
+  x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(pad, H - 124); x.lineTo(W - pad, H - 124); x.stroke();
+  x.fillStyle = '#a6b6cc'; x.font = _scFont(500, 30);
+  x.fillText(String(o.link || 'mkkplus1-star.github.io'), pad, H - 72);
+  x.textAlign = 'right'; x.fillStyle = _scLighten(acc); x.font = _scFont(900, 30);
+  x.fillText('무료 · 설치 없음', W - pad, H - 72);
+  x.textAlign = 'left';
+  return c;
+}
+function shareResultCard(canvas, o) {
+  o = o || {};
+  return new Promise(function (resolve) {
+    try {
+      canvas.toBlob(async function (blob) {
+        if (!blob) { resolve({ ok: false, reason: 'no-blob' }); return; }
+        var file = null;
+        try { file = new File([blob], o.fileName || 'result-card.png', { type: 'image/png' }); } catch (e) {}
+        if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            var shareText = (o.text || '') + (o.url ? '\n' + o.url : '');
+            await navigator.share({ files: [file], title: o.shareTitle || o.gameTitle || '', text: shareText });
+            resolve({ ok: true, how: 'share' }); return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') { resolve({ ok: false, canceled: true }); return; }
+          }
+        }
+        try {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = o.fileName || 'result-card.png';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
+          resolve({ ok: true, how: 'download' });
+        } catch (e) { resolve({ ok: false, reason: String(e) }); }
+      }, 'image/png');
+    } catch (e) { resolve({ ok: false, reason: String(e) }); }
+  });
+}
+
+</script>
     <!-- 원스토어 Web 상품 전용 브리지 (원스토어 빌드에서만 로드) -->
     <script type="module" src="./one-bridge.js"></script>
 </body>

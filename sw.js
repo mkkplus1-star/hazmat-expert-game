@@ -1,10 +1,10 @@
-/* 위험물 전문가 키우기 — MS 스토어 PWA용 서비스 워커
+/* 위험물 전문가 키우기 — MS 스토어 PWA용 서비스 워커 (2026-12-20 v3: 결과 공유 카드·공유 링크 보강)
  * 범위: /hazmat-expert-game/ (이 폴더 아래만 제어)
  * 전략: 화면(내비게이션)은 네트워크 우선 + 캐시 대체(오프라인에서도 실행),
  *       같은 출처 정적 파일은 캐시 우선 + 백그라운드 갱신.
  * 게임 상태는 localStorage에 있으므로 캐시 갱신이 저장 데이터를 지우지 않는다.
  */
-const CACHE = 'hazmat-expert-pwa-v2';
+const CACHE = 'hazmat-expert-pwa-v3';
 const CORE = [
   './',
   './index.html',
