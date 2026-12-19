@@ -4,7 +4,7 @@
  *       같은 출처 정적 파일은 캐시 우선 + 백그라운드 갱신.
  * 게임 상태는 localStorage에 있으므로 캐시 갱신이 저장 데이터를 지우지 않는다.
  */
-const CACHE = 'hazmat-expert-pwa-v1';
+const CACHE = 'hazmat-expert-pwa-v2';
 const CORE = [
   './',
   './index.html',
